@@ -3,6 +3,7 @@ import type {
   QuestionType,
   QuizAttemptFeedback,
   QuizMode,
+  QuestionSnapshot,
   QuizQuestionStatus,
   SafeUser
 } from '@bokken/shared';
@@ -65,11 +66,16 @@ export interface LocalQuizSession {
   id: string;
   mode: QuizMode;
   totalQuestions: number;
+  totalCorrect?: number;
+  totalIncorrect?: number;
+  durationSeconds?: number;
   startedAt: string;
   finishedAt: string | null;
   createdAt: string;
   updatedAt: string;
   state: LocalQuizSessionState;
+  /** Local feedback/progress awaiting the server's canonical session projection. */
+  isProvisional?: boolean;
   cachedAt: number;
 }
 
@@ -86,6 +92,17 @@ export interface LocalQuizSessionQuestion {
   skippedAt: string | null;
   /** Only server-produced feedback may populate this field. */
   attempt: QuizAttemptFeedback | null;
+  cachedAt: number;
+}
+
+/** Sensitive, session-scoped correction data; never stored in the general content cache. */
+export interface LocalQuizCorrectionPackage {
+  userId: string;
+  sessionId: string;
+  sessionQuestionId: string;
+  questionId: string;
+  snapshotVersion: number;
+  snapshot: QuestionSnapshot;
   cachedAt: number;
 }
 
@@ -107,6 +124,8 @@ interface LocalOutboxBase {
   /** Stable UUID sent to the API as the idempotency key. */
   idempotencyKey: string;
   status: LocalOutboxStatus;
+  /** Per-account monotonic insertion order used to preserve quiz operation dependencies. */
+  queueOrder: number;
   createdAt: number;
   updatedAt: number;
   attemptCount: number;
@@ -137,7 +156,7 @@ export type LocalOutboxOperation = LocalOutboxBase & (
 );
 
 type WithoutLocalOutboxMetadata<T> = T extends LocalOutboxOperation
-  ? Omit<T, 'userId' | 'status' | 'createdAt' | 'updatedAt' | 'attemptCount' | 'lastError' | 'syncedAt'>
+  ? Omit<T, 'userId' | 'status' | 'queueOrder' | 'createdAt' | 'updatedAt' | 'attemptCount' | 'lastError' | 'syncedAt'>
   : never;
 export type NewLocalOutboxOperation = WithoutLocalOutboxMetadata<LocalOutboxOperation>;
 

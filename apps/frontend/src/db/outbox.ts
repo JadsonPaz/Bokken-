@@ -25,22 +25,39 @@ export async function enqueueForActiveAccount(
   return database.transaction('rw', database.session, database.outbox, async () => {
     const activeSession = await database.session.get('active_session');
     if (!activeSession?.userId || !activeSession.token) throw new Error('É necessário ter uma sessão autenticada local ativa para enfileirar a operação.');
-
-    const now = Date.now();
-    const row = {
-      ...operation,
-      userId: activeSession.userId,
-      status: 'PENDING_SYNC' as const,
-      createdAt: now,
-      updatedAt: now,
-      attemptCount: 0,
-      lastError: null,
-      syncedAt: null
-    } as LocalOutboxOperation;
-
-    await database.outbox.add(row);
-    return row;
+    return addOutboxOperationInActiveTransaction(activeSession.userId, operation, database);
   });
+}
+
+/** Adds an operation inside a caller-owned Dexie transaction so local progress and outbox commit atomically. */
+export async function addOutboxOperationInActiveTransaction(
+  userId: string,
+  operation: NewLocalOutboxOperation,
+  database: BokkenDatabase = db
+): Promise<LocalOutboxOperation> {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(operation.id) || operation.id !== operation.idempotencyKey) {
+    throw new TypeError('A operação deve usar o mesmo UUID v4 estável como identificador e chave de idempotência.');
+  }
+  const active = await database.session.get('active_session');
+  if (!active?.userId || active.userId !== userId) throw new Error('A conta ativa mudou antes de registrar a operação.');
+  const now = Date.now();
+  const lastQueued = await database.outbox
+    .where('[userId+queueOrder]')
+    .between([userId, Dexie.minKey], [userId, Dexie.maxKey])
+    .last();
+  const row = {
+    ...operation,
+    userId,
+    status: 'PENDING_SYNC' as const,
+    queueOrder: (lastQueued?.queueOrder ?? 0) + 1,
+    createdAt: now,
+    updatedAt: now,
+    attemptCount: 0,
+    lastError: null,
+    syncedAt: null
+  } as LocalOutboxOperation;
+  await database.outbox.add(row);
+  return row;
 }
 
 /** Claims only the active account's rows and returns the token stored with that same session. */
@@ -51,14 +68,17 @@ export async function claimPendingForActiveAccount(limit = 50, database: BokkenD
     const activeSession = await database.session.get('active_session');
     if (!activeSession?.userId || !activeSession.token) return null;
 
-    const pending = await database.outbox
-      .where('[userId+status]')
-      .equals([activeSession.userId, 'PENDING_SYNC'])
-      .sortBy('createdAt');
+    const accountOperations = await database.outbox.where('userId').equals(activeSession.userId).sortBy('queueOrder');
     const claimed: LocalOutboxOperation[] = [];
     const now = Date.now();
 
-    for (const operation of pending.slice(0, limit)) {
+    // Only the oldest unresolved operation per session may be claimed. PROCESSING
+    // and CONFLICT rows block later operations in that session.
+    const seenSessions = new Set<string>();
+    for (const operation of accountOperations) {
+      if (operation.status === 'SYNCED' || seenSessions.has(operation.sessionId)) continue;
+      seenSessions.add(operation.sessionId);
+      if (operation.status !== 'PENDING_SYNC' || claimed.length >= limit) continue;
       const key: [string, string] = [activeSession.userId, operation.id];
       const current = await database.outbox.get(key);
       if (!current || current.status !== 'PENDING_SYNC') continue;

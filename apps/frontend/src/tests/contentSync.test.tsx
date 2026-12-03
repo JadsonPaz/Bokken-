@@ -144,6 +144,24 @@ describe('Pull incremental de conteúdo no IndexedDB', () => {
     assert.equal(await database.syncCursors.get([accountA, 'content']), undefined);
   });
 
+  it('aborta gravação se ocorrer logout enquanto a requisição está em andamento', async () => {
+    const database = makeDatabase();
+    const accountId = crypto.randomUUID();
+    const focusId = crypto.randomUUID();
+    const now = new Date().toISOString();
+    await database.session.put(localSession(accountId));
+
+    await assert.rejects(
+      pullNextContentPageForActiveAccount(async () => {
+        await database.session.delete('active_session');
+        return page([{ kind: 'FOCUS_UPSERT', sequence: '1', focus: { id: focusId, name: 'Após logout', description: null, color: null, createdAt: now, updatedAt: now } }]);
+      }, database),
+      ActiveAccountChangedError
+    );
+    assert.equal(await database.foci.get([accountId, focusId]), undefined);
+    assert.equal(await database.syncCursors.get([accountId, 'content']), undefined);
+  });
+
   it('recusa uma página antiga se outra sincronização já avançou o cursor', async () => {
     const database = makeDatabase();
     const userId = crypto.randomUUID();

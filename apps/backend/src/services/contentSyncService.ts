@@ -8,6 +8,7 @@ import {
   type SyncedSubject
 } from '@bokken/shared';
 import { IContentSyncRepository, PrismaContentSyncRepository, ContentSyncRecord } from '../repositories/contentSyncRepository.js';
+import { PrismaClient } from '@prisma/client';
 import { AppError } from '../utils/errors.js';
 import { decodeContentSyncCursor, encodeContentSyncCursor } from './contentSyncCursor.js';
 
@@ -54,7 +55,15 @@ function mapChange(record: ContentSyncRecord): ContentSyncChange {
 }
 
 export class ContentSyncService {
-  constructor(private readonly repository: IContentSyncRepository = new PrismaContentSyncRepository()) {}
+  private readonly repository: IContentSyncRepository;
+
+  constructor(repositoryOrDb: IContentSyncRepository | PrismaClient = new PrismaContentSyncRepository()) {
+    if ('findChanges' in repositoryOrDb) {
+      this.repository = repositoryOrDb;
+    } else {
+      this.repository = new PrismaContentSyncRepository(repositoryOrDb);
+    }
+  }
 
   async pull(userId: string, cursorToken?: string, limit = CONTENT_SYNC_DEFAULT_LIMIT): Promise<ContentSyncPage> {
     if (!Number.isInteger(limit) || limit < 1 || limit > CONTENT_SYNC_MAX_LIMIT) {

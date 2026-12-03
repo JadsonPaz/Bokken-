@@ -1,9 +1,18 @@
 import { IQuestionRepository, PrismaQuestionRepository, CreateQuestionData, UpdateQuestionData } from '../repositories/questionRepository.js';
 import { createQuestionSchema, updateQuestionSchema, Question, QuestionType, PaginatedResponse } from '@bokken/shared';
+import { PrismaClient } from '@prisma/client';
 import { AppError } from '../utils/errors.js';
 
 export class QuestionService {
-  constructor(private questionRepository: IQuestionRepository = new PrismaQuestionRepository()) {}
+  private questionRepository: IQuestionRepository;
+
+  constructor(repositoryOrDb: IQuestionRepository | PrismaClient = new PrismaQuestionRepository()) {
+    if ('findAllBySubjectId' in repositoryOrDb) {
+      this.questionRepository = repositoryOrDb;
+    } else {
+      this.questionRepository = new PrismaQuestionRepository(repositoryOrDb);
+    }
+  }
 
   async listQuestions(
     subjectId: string,

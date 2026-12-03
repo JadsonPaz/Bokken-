@@ -1,9 +1,10 @@
 import { prisma } from '../db/prisma.js';
-import { Question as PrismaQuestion, QuestionOption as PrismaQuestionOption, QuestionType as PrismaQuestionType } from '@prisma/client';
+import { Question as PrismaQuestion, QuestionOption as PrismaQuestionOption, QuestionType as PrismaQuestionType, PrismaClient } from '@prisma/client';
 import { Question, QuestionOption, QuestionType, PaginatedResponse } from '@bokken/shared';
 import { AppError } from '../utils/errors.js';
 import { ContentSyncEntityType } from '@prisma/client';
 import { recordQuestionUpsert, recordTombstone } from '../services/contentSyncRecorder.js';
+import { ensureQuestionRevision } from '../services/questionRevision.js';
 
 export interface CreateQuestionOptionData {
   text: string;
@@ -66,13 +67,15 @@ function mapPrismaQuestionToShared(q: PrismaQuestion & { options?: PrismaQuestio
 }
 
 export class PrismaQuestionRepository implements IQuestionRepository {
+  constructor(private readonly db: PrismaClient = prisma) {}
+
   async findAllBySubjectId(
     subjectId: string,
     userId: string,
     params: { search?: string; page?: number; limit?: number }
   ): Promise<PaginatedResponse<Question>> {
     // 1. Valida se a matéria pertence ao usuário
-    const subject = await prisma.subject.findFirst({
+    const subject = await this.db.subject.findFirst({
       where: {
         id: subjectId,
         deletedAt: null,
@@ -101,8 +104,8 @@ export class PrismaQuestionRepository implements IQuestionRepository {
     }
 
     const [total, rawQuestions] = await Promise.all([
-      prisma.question.count({ where }),
-      prisma.question.findMany({
+      this.db.question.count({ where }),
+      this.db.question.findMany({
         where,
         include: {
           options: {
@@ -129,7 +132,7 @@ export class PrismaQuestionRepository implements IQuestionRepository {
   }
 
   async findById(id: string, userId: string): Promise<Question | null> {
-    const question = await prisma.question.findFirst({
+    const question = await this.db.question.findFirst({
       where: {
         id,
         deletedAt: null,
@@ -151,11 +154,19 @@ export class PrismaQuestionRepository implements IQuestionRepository {
   }
 
   async create(data: CreateQuestionData, userId: string): Promise<Question> {
-    return prisma.$transaction(async (tx) => {
-      const subject = await tx.subject.findFirst({
-        where: { id: data.subjectId, deletedAt: null, focus: { userId, deletedAt: null } }
-      });
-      if (!subject) throw new AppError('Matéria não encontrada ou não pertence ao usuário', 404);
+    return this.db.$transaction(async (tx) => {
+      // Bloqueio FOR SHARE na matéria e foco garante que nenhuma exclusão concorrente
+      // de matéria ou foco deixe perguntas ativas órfãs.
+      const activeSubject = await tx.$queryRaw<Array<{ id: string }>>`
+        SELECT s.id FROM subjects s
+        JOIN foci f ON f.id = s."focusId"
+        WHERE s.id = ${data.subjectId}::uuid
+          AND f."userId" = ${userId}::uuid
+          AND s."deletedAt" IS NULL
+          AND f."deletedAt" IS NULL
+        FOR SHARE OF s, f
+      `;
+      if (activeSubject.length === 0) throw new AppError('Matéria não encontrada ou não pertence ao usuário', 404);
 
       const question = await tx.question.create({
         data: {
@@ -184,13 +195,14 @@ export class PrismaQuestionRepository implements IQuestionRepository {
         });
       }
 
+      await ensureQuestionRevision(tx, question, createdOptions);
       await recordQuestionUpsert(tx, userId, question, createdOptions);
       return mapPrismaQuestionToShared({ ...question, options: createdOptions });
     });
   }
 
   async update(id: string, userId: string, data: UpdateQuestionData): Promise<Question | null> {
-    return prisma.$transaction(async (tx) => {
+    return this.db.$transaction(async (tx) => {
       const existing = await tx.question.findFirst({
         where: {
           id,
@@ -250,13 +262,14 @@ export class PrismaQuestionRepository implements IQuestionRepository {
       });
 
       const updatedQuestion = await tx.question.findUniqueOrThrow({ where: { id } });
+      await ensureQuestionRevision(tx, updatedQuestion, finalOptions);
       await recordQuestionUpsert(tx, userId, updatedQuestion, finalOptions);
       return mapPrismaQuestionToShared({ ...updatedQuestion, options: finalOptions });
     });
   }
 
   async softDelete(id: string, userId: string): Promise<boolean> {
-    return prisma.$transaction(async (tx) => {
+    return this.db.$transaction(async (tx) => {
       const question = await tx.question.findFirst({
         where: {
           id,

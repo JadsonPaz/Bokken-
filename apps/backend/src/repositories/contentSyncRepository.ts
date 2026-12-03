@@ -1,4 +1,4 @@
-import { ContentSyncEntityType, ContentSyncOperation, Prisma } from '@prisma/client';
+import { ContentSyncEntityType, ContentSyncOperation, Prisma, PrismaClient } from '@prisma/client';
 import { prisma } from '../db/prisma.js';
 
 export interface ContentSyncRecord {
@@ -17,8 +17,10 @@ export interface IContentSyncRepository {
 }
 
 export class PrismaContentSyncRepository implements IContentSyncRepository {
+  constructor(private readonly db: PrismaClient = prisma) {}
+
   async getLastSequence(userId: string): Promise<bigint> {
-    const state = await prisma.contentSyncState.findUnique({
+    const state = await this.db.contentSyncState.findUnique({
       where: { userId },
       select: { lastSequence: true }
     });
@@ -27,7 +29,7 @@ export class PrismaContentSyncRepository implements IContentSyncRepository {
 
   async findChanges(userId: string, after: bigint, through: bigint, take: number): Promise<ContentSyncRecord[]> {
     if (through <= after) return [];
-    return prisma.contentSyncChange.findMany({
+    return this.db.contentSyncChange.findMany({
       where: { userId, sequence: { gt: after, lte: through } },
       orderBy: { sequence: 'asc' },
       take,

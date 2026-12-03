@@ -1,25 +1,31 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.js';
+import { useSync } from '../context/SyncContext.js';
 import { FocusWithCount, SubjectWithCount } from '@bokken/shared';
 import { getFocus, listSubjects, createSubject, updateSubject, deleteSubject, updateFocus, deleteFocus } from '../services/contentApi.js';
+import { getLocalFocus, getLocalSubjects } from '../db/contentQueries.js';
 import { SubjectForm } from '../components/content/SubjectForm.js';
 import { FocusForm } from '../components/content/FocusForm.js';
+import { SyncStatusIndicator } from '../components/content/SyncStatusIndicator.js';
 import { Modal } from '../components/ui/Modal.js';
 import {
   BookOpen, ArrowLeft, Plus, Pencil, Trash2,
-  Layers, HelpCircle, ChevronRight, Loader2
+  Layers, HelpCircle, ChevronRight, Loader2, Cloud
 } from 'lucide-react';
 
 export const FocusPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
-  const { token } = useAuth();
+  const { user, token } = useAuth();
+  const { lastSyncedAt } = useSync();
   const navigate = useNavigate();
 
   const [focus, setFocus] = useState<FocusWithCount | null>(null);
   const [subjects, setSubjects] = useState<SubjectWithCount[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [isUsingLocalData, setIsUsingLocalData] = useState(false);
+  const loadSequence = useRef(0);
 
   const [showCreateSubject, setShowCreateSubject] = useState(false);
   const [editSubject, setEditSubject] = useState<SubjectWithCount | null>(null);
@@ -31,17 +37,55 @@ export const FocusPage: React.FC = () => {
   const [confirmDeleteFocus, setConfirmDeleteFocus] = useState(false);
   const [deletingFocus, setDeletingFocus] = useState(false);
 
-  useEffect(() => {
-    if (!token || !id) return;
+  const loadFocusData = useCallback(async () => {
+    const sequence = ++loadSequence.current;
+    if (!id || !user) return;
     setLoading(true);
-    Promise.all([getFocus(id, token), listSubjects(id, token)])
-      .then(([f, s]) => {
-        setFocus(f as FocusWithCount);
-        setSubjects(s);
-      })
-      .catch(err => setError(err.message || 'Erro ao carregar foco.'))
-      .finally(() => setLoading(false));
-  }, [token, id]);
+    setError('');
+    setFocus(null);
+    setSubjects([]);
+    setIsUsingLocalData(false);
+
+    if (navigator.onLine && token) {
+      try {
+        const [remoteFocus, remoteSubjects] = await Promise.all([
+          getFocus(id, token),
+          listSubjects(id, token)
+        ]);
+        if (sequence !== loadSequence.current) return;
+        setFocus(remoteFocus);
+        setSubjects(remoteSubjects);
+        setIsUsingLocalData(false);
+        setLoading(false);
+        return;
+      } catch (err: any) {
+        // Fallback local se erro de rede
+      }
+    }
+
+    try {
+      const [localF, localS] = await Promise.all([
+        getLocalFocus(user.id, id),
+        getLocalSubjects(user.id, id)
+      ]);
+      if (sequence !== loadSequence.current) return;
+      if (!localF) {
+        setError('Foco não encontrado nos dados locais sincronizados.');
+      } else {
+        setFocus(localF);
+        setSubjects(localS);
+        setIsUsingLocalData(true);
+      }
+    } catch (err: any) {
+      if (sequence === loadSequence.current) setError(err.message || 'Erro ao carregar dados locais do foco.');
+    } finally {
+      if (sequence === loadSequence.current) setLoading(false);
+    }
+  }, [id, user?.id, token]);
+
+  useEffect(() => {
+    loadFocusData();
+  }, [loadFocusData, lastSyncedAt]);
 
   const handleCreateSubject = async (data: { name: string; description?: string; focusId: string }) => {
     if (!token) return;
@@ -139,26 +183,43 @@ export const FocusPage: React.FC = () => {
             <h1 className="font-bold text-base text-slate-900 truncate">{focus.name}</h1>
             <span className="text-xs text-slate-500">Foco de Estudo</span>
           </div>
-          <div className="flex gap-2 shrink-0">
-            <button
-              onClick={() => setShowEditFocus(true)}
-              className="p-2 rounded-xl text-slate-500 hover:text-bokken-navy hover:bg-blue-50 transition"
-              title="Editar foco"
-            >
-              <Pencil className="w-4 h-4" />
-            </button>
-            <button
-              onClick={() => setConfirmDeleteFocus(true)}
-              className="p-2 rounded-xl text-slate-500 hover:text-red-500 hover:bg-red-50 transition"
-              title="Excluir foco"
-            >
-              <Trash2 className="w-4 h-4" />
-            </button>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <SyncStatusIndicator />
+
+            {!isUsingLocalData && (
+              <>
+                <button
+                  onClick={() => setShowEditFocus(true)}
+                  className="p-2 rounded-xl text-slate-500 hover:text-bokken-navy hover:bg-blue-50 transition"
+                  title="Editar foco"
+                >
+                  <Pencil className="w-4 h-4" />
+                </button>
+                <button
+                  onClick={() => setConfirmDeleteFocus(true)}
+                  className="p-2 rounded-xl text-slate-500 hover:text-red-500 hover:bg-red-50 transition"
+                  title="Excluir foco"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </>
+            )}
           </div>
         </div>
       </header>
 
       <main className="max-w-5xl mx-auto px-4 py-8 flex-1 w-full space-y-6">
+        {/* Aviso de Dados Locais quando offline */}
+        {isUsingLocalData && (
+          <div className="bg-amber-50 border border-amber-200 text-amber-900 text-xs px-4 py-3 rounded-xl flex items-center gap-2">
+            <Cloud className="w-4 h-4 text-amber-600 shrink-0" />
+            <span>
+              Exibindo matérias a partir dos <strong>dados locais armazenados no dispositivo</strong>.
+            </span>
+          </div>
+        )}
+
         {/* Descrição e Stats */}
         {focus.description && (
           <p className="text-sm text-slate-600">{focus.description}</p>
@@ -183,7 +244,9 @@ export const FocusPage: React.FC = () => {
             </h2>
             <button
               onClick={() => setShowCreateSubject(true)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-bokken-navy text-white text-sm font-semibold hover:bg-bokken-navy-accent transition shadow-sm"
+              disabled={isUsingLocalData}
+              title={isUsingLocalData ? 'Operações de escrita requerem conexão online' : 'Nova matéria'}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-bokken-navy text-white text-sm font-semibold hover:bg-bokken-navy-accent transition shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Plus className="w-4 h-4" /> Nova Matéria
             </button>
@@ -192,13 +255,15 @@ export const FocusPage: React.FC = () => {
           {subjects.length === 0 ? (
             <div className="bg-white border border-dashed border-slate-300 rounded-2xl py-14 text-center">
               <Layers className="w-8 h-8 text-slate-300 mx-auto mb-3" />
-              <p className="text-slate-500 text-sm font-medium">Nenhuma matéria criada ainda.</p>
-              <button
-                onClick={() => setShowCreateSubject(true)}
-                className="mt-4 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-bokken-navy text-white text-sm font-semibold hover:bg-bokken-navy-accent transition"
-              >
-                <Plus className="w-4 h-4" /> Criar Primeira Matéria
-              </button>
+              <p className="text-slate-500 text-sm font-medium">Nenhuma matéria disponível.</p>
+              {!isUsingLocalData && (
+                <button
+                  onClick={() => setShowCreateSubject(true)}
+                  className="mt-4 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-bokken-navy text-white text-sm font-semibold hover:bg-bokken-navy-accent transition"
+                >
+                  <Plus className="w-4 h-4" /> Criar Primeira Matéria
+                </button>
+              )}
             </div>
           ) : (
             <div className="space-y-3">
@@ -220,22 +285,24 @@ export const FocusPage: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition">
-                    <button
-                      onClick={() => setEditSubject(subject)}
-                      className="p-1.5 text-slate-400 hover:text-bokken-navy hover:bg-blue-50 rounded-lg transition"
-                      title="Editar matéria"
-                    >
-                      <Pencil className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      onClick={() => setConfirmDeleteSubjectId(subject.id)}
-                      className="p-1.5 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition"
-                      title="Excluir matéria"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
+                  {!isUsingLocalData && (
+                    <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition">
+                      <button
+                        onClick={() => setEditSubject(subject)}
+                        className="p-1.5 text-slate-400 hover:text-bokken-navy hover:bg-blue-50 rounded-lg transition"
+                        title="Editar matéria"
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        onClick={() => setConfirmDeleteSubjectId(subject.id)}
+                        className="p-1.5 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition"
+                        title="Excluir matéria"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  )}
 
                   <Link
                     to={`/subjects/${subject.id}`}

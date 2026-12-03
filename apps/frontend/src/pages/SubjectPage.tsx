@@ -1,23 +1,27 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.js';
+import { useSync } from '../context/SyncContext.js';
 import { Question, QuestionType, SubjectWithCount } from '@bokken/shared';
 import {
   getSubject, listQuestions, createQuestion, updateQuestion, deleteQuestion,
   updateSubject, deleteSubject
 } from '../services/contentApi.js';
+import { getLocalSubject, getLocalQuestions } from '../db/contentQueries.js';
 import { QuestionForm, QuestionFormData } from '../components/content/QuestionForm.js';
 import { SubjectForm } from '../components/content/SubjectForm.js';
+import { SyncStatusIndicator } from '../components/content/SyncStatusIndicator.js';
 import { Modal } from '../components/ui/Modal.js';
 import {
   ArrowLeft, Plus, Pencil, Trash2,
   HelpCircle, Search, ChevronLeft, ChevronRight,
-  Loader2, CheckCircle, AlignLeft
+  Loader2, CheckCircle, AlignLeft, Cloud
 } from 'lucide-react';
 
 export const SubjectPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
-  const { token } = useAuth();
+  const { user, token } = useAuth();
+  const { lastSyncedAt } = useSync();
   const navigate = useNavigate();
 
   const [subject, setSubject] = useState<SubjectWithCount | null>(null);
@@ -30,6 +34,9 @@ export const SubjectPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [questionsLoading, setQuestionsLoading] = useState(false);
   const [error, setError] = useState('');
+  const [isUsingLocalData, setIsUsingLocalData] = useState(false);
+  const subjectLoadSequence = useRef(0);
+  const questionsLoadSequence = useRef(0);
   const LIMIT = 10;
 
   const [showCreate, setShowCreate] = useState(false);
@@ -45,14 +52,48 @@ export const SubjectPage: React.FC = () => {
   const searchTimer = useRef<ReturnType<typeof setTimeout>>();
 
   // Carrega dados da matéria
-  useEffect(() => {
-    if (!token || !id) return;
+  const loadSubject = useCallback(async () => {
+    const sequence = ++subjectLoadSequence.current;
+    questionsLoadSequence.current++;
+    if (!id || !user) return;
     setLoading(true);
-    getSubject(id, token)
-      .then(setSubject)
-      .catch(err => setError(err.message || 'Erro ao carregar matéria.'))
-      .finally(() => setLoading(false));
-  }, [token, id]);
+    setError('');
+    setSubject(null);
+    setQuestions([]);
+    setIsUsingLocalData(false);
+
+    if (navigator.onLine && token) {
+      try {
+        const remoteSubject = await getSubject(id, token);
+        if (sequence !== subjectLoadSequence.current) return;
+        setSubject(remoteSubject);
+        setIsUsingLocalData(false);
+        setLoading(false);
+        return;
+      } catch (err: any) {
+        // Fallback local se erro de rede
+      }
+    }
+
+    try {
+      const localS = await getLocalSubject(user.id, id);
+      if (sequence !== subjectLoadSequence.current) return;
+      if (!localS) {
+        setError('Matéria não encontrada nos dados locais sincronizados.');
+      } else {
+        setSubject(localS);
+        setIsUsingLocalData(true);
+      }
+    } catch (err: any) {
+      if (sequence === subjectLoadSequence.current) setError(err.message || 'Erro ao carregar dados locais da matéria.');
+    } finally {
+      if (sequence === subjectLoadSequence.current) setLoading(false);
+    }
+  }, [id, user?.id, token]);
+
+  useEffect(() => {
+    loadSubject();
+  }, [loadSubject, lastSyncedAt]);
 
   // Debounce search
   useEffect(() => {
@@ -66,19 +107,40 @@ export const SubjectPage: React.FC = () => {
 
   // Carrega perguntas
   const fetchQuestions = useCallback(async () => {
-    if (!token || !id) return;
+    const sequence = ++questionsLoadSequence.current;
+    if (!id || !user) return;
     setQuestionsLoading(true);
-    try {
-      const result = await listQuestions(id, { search: debouncedSearch || undefined, page, limit: LIMIT }, token);
-      setQuestions(result.items);
-      setTotal(result.total);
-      setTotalPages(result.totalPages);
-    } catch (err: any) {
-      setError(err.message || 'Erro ao carregar perguntas.');
-    } finally {
-      setQuestionsLoading(false);
+
+    if (navigator.onLine && token && !isUsingLocalData) {
+      try {
+        const result = await listQuestions(id, { search: debouncedSearch || undefined, page, limit: LIMIT }, token);
+        if (sequence !== questionsLoadSequence.current) return;
+        setQuestions(result.items);
+        setTotal(result.total);
+        setTotalPages(result.totalPages);
+        setQuestionsLoading(false);
+        return;
+      } catch (err: any) {
+        // Fallback para Dexie se a requisição remota falhar
+      }
     }
-  }, [token, id, debouncedSearch, page]);
+
+    try {
+      const localResult = await getLocalQuestions(user.id, id, {
+        search: debouncedSearch || undefined,
+        page,
+        limit: LIMIT
+      });
+      if (sequence !== questionsLoadSequence.current) return;
+      setQuestions(localResult.items);
+      setTotal(localResult.total);
+      setTotalPages(localResult.totalPages);
+    } catch (err: any) {
+      if (sequence === questionsLoadSequence.current) setError(err.message || 'Erro ao carregar perguntas locais.');
+    } finally {
+      if (sequence === questionsLoadSequence.current) setQuestionsLoading(false);
+    }
+  }, [id, user?.id, token, isUsingLocalData, debouncedSearch, page]);
 
   useEffect(() => {
     if (!loading) fetchQuestions();
@@ -177,18 +239,35 @@ export const SubjectPage: React.FC = () => {
             <h1 className="font-bold text-base text-slate-900 truncate">{subject.name}</h1>
             <span className="text-xs text-slate-500">Matéria · {total} pergunta{total !== 1 ? 's' : ''}</span>
           </div>
-          <div className="flex gap-2 shrink-0">
-            <button onClick={() => setShowEditSubject(true)} className="p-2 rounded-xl text-slate-500 hover:text-bokken-navy hover:bg-blue-50 transition" title="Editar matéria">
-              <Pencil className="w-4 h-4" />
-            </button>
-            <button onClick={() => setConfirmDeleteSubject(true)} className="p-2 rounded-xl text-slate-500 hover:text-red-500 hover:bg-red-50 transition" title="Excluir matéria">
-              <Trash2 className="w-4 h-4" />
-            </button>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <SyncStatusIndicator />
+
+            {!isUsingLocalData && (
+              <>
+                <button onClick={() => setShowEditSubject(true)} className="p-2 rounded-xl text-slate-500 hover:text-bokken-navy hover:bg-blue-50 transition" title="Editar matéria">
+                  <Pencil className="w-4 h-4" />
+                </button>
+                <button onClick={() => setConfirmDeleteSubject(true)} className="p-2 rounded-xl text-slate-500 hover:text-red-500 hover:bg-red-50 transition" title="Excluir matéria">
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </>
+            )}
           </div>
         </div>
       </header>
 
       <main className="max-w-5xl mx-auto px-4 py-8 flex-1 w-full space-y-6">
+        {/* Aviso de Dados Locais quando offline */}
+        {isUsingLocalData && (
+          <div className="bg-amber-50 border border-amber-200 text-amber-900 text-xs px-4 py-3 rounded-xl flex items-center gap-2">
+            <Cloud className="w-4 h-4 text-amber-600 shrink-0" />
+            <span>
+              Exibindo perguntas a partir dos <strong>dados locais armazenados no dispositivo</strong>. Criação e edição estão desabilitadas sem conexão.
+            </span>
+          </div>
+        )}
+
         {subject.description && (
           <p className="text-sm text-slate-600">{subject.description}</p>
         )}
@@ -207,7 +286,9 @@ export const SubjectPage: React.FC = () => {
           </div>
           <button
             onClick={() => setShowCreate(true)}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-bokken-navy text-white text-sm font-semibold hover:bg-bokken-navy-accent transition shadow-sm shrink-0"
+            disabled={isUsingLocalData}
+            title={isUsingLocalData ? 'Operações de escrita requerem conexão online' : 'Nova Pergunta'}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-bokken-navy text-white text-sm font-semibold hover:bg-bokken-navy-accent transition shadow-sm shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <Plus className="w-4 h-4" /> Nova Pergunta
           </button>
@@ -224,7 +305,7 @@ export const SubjectPage: React.FC = () => {
             <p className="text-slate-500 text-sm font-medium">
               {debouncedSearch ? 'Nenhuma pergunta encontrada.' : 'Nenhuma pergunta criada ainda.'}
             </p>
-            {!debouncedSearch && (
+            {!debouncedSearch && !isUsingLocalData && (
               <button
                 onClick={() => setShowCreate(true)}
                 className="mt-4 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-bokken-navy text-white text-sm font-semibold hover:bg-bokken-navy-accent transition"
@@ -261,31 +342,33 @@ export const SubjectPage: React.FC = () => {
                     </div>
                     {q.type === QuestionType.MULTIPLE_CHOICE && q.options && q.options.length > 0 && (
                       <ul className="mt-2 space-y-1">
-                        {q.options.map(o => (
-                          <li key={o.id} className={`text-xs flex items-center gap-1.5 ${o.isCorrect ? 'text-emerald-700 font-semibold' : 'text-slate-500'}`}>
-                            <span className={`w-1.5 h-1.5 rounded-full inline-block shrink-0 ${o.isCorrect ? 'bg-emerald-500' : 'bg-slate-300'}`} />
-                            {o.text}
+                        {q.options.map(opt => (
+                          <li key={opt.id} className={`text-xs flex items-center gap-1.5 ${opt.isCorrect ? 'text-emerald-700 font-semibold' : 'text-slate-500'}`}>
+                            <span className={`w-1.5 h-1.5 rounded-full inline-block shrink-0 ${opt.isCorrect ? 'bg-emerald-500' : 'bg-slate-300'}`} />
+                            {opt.text}
                           </li>
                         ))}
                       </ul>
                     )}
                   </div>
-                  <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition shrink-0">
-                    <button
-                      onClick={() => setEditQuestion(q)}
-                      className="p-1.5 text-slate-400 hover:text-bokken-navy hover:bg-blue-50 rounded-lg transition"
-                      title="Editar pergunta"
-                    >
-                      <Pencil className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      onClick={() => setConfirmDeleteQId(q.id)}
-                      className="p-1.5 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition"
-                      title="Excluir pergunta"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
+                  {!isUsingLocalData && (
+                    <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition shrink-0">
+                      <button
+                        onClick={() => setEditQuestion(q)}
+                        className="p-1.5 text-slate-400 hover:text-bokken-navy hover:bg-blue-50 rounded-lg transition"
+                        title="Editar pergunta"
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        onClick={() => setConfirmDeleteQId(q.id)}
+                        className="p-1.5 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition"
+                        title="Excluir pergunta"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  )}
                 </div>
               </div>
             ))}

@@ -4,3 +4,6 @@ export * from './constants/index.js';
 export * from './snapshots.js';
 export * from './quiz.js';
 export * from './sync.js';
+export * from './srs.js';
+export * from './cardStatus.js';
+export * from './revisionContent.js';

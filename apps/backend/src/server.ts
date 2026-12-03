@@ -8,6 +8,7 @@ import { subjectRouter } from './routes/subjects.js';
 import { questionRouter } from './routes/questions.js';
 import { quizRouter } from './routes/quizzes.js';
 import { syncRouter } from './routes/sync.js';
+import { srsRouter } from './routes/srs.js';
 import { errorHandler } from './middlewares/errorHandler.js';
 import { APP_NAME } from '@bokken/shared';
 
@@ -33,6 +34,7 @@ export function createApp() {
   app.use('/api/questions', questionRouter);
   app.use('/api/quizzes', quizRouter);
   app.use('/api/sync', syncRouter);
+  app.use('/api/srs', srsRouter);
 
   // Middleware de Tratamento Centralizado de Erros
   app.use(errorHandler);

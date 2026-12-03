@@ -1,5 +1,5 @@
 import { prisma } from '../db/prisma.js';
-import { Focus as PrismaFocus } from '@prisma/client';
+import { Focus as PrismaFocus, PrismaClient } from '@prisma/client';
 import { Focus, FocusWithCount } from '@bokken/shared';
 import { ContentSyncEntityType } from '@prisma/client';
 import { recordFocusUpsert, recordTombstone } from '../services/contentSyncRecorder.js';
@@ -30,8 +30,10 @@ function serializeFocus(focus: PrismaFocus): Focus {
 }
 
 export class PrismaFocusRepository implements IFocusRepository {
+  constructor(private readonly db: PrismaClient = prisma) {}
+
   async findAllByUserId(userId: string): Promise<FocusWithCount[]> {
-    const foci = await prisma.focus.findMany({
+    const foci = await this.db.focus.findMany({
       where: {
         userId,
         deletedAt: null
@@ -70,7 +72,7 @@ export class PrismaFocusRepository implements IFocusRepository {
   }
 
   async findById(id: string, userId: string): Promise<FocusWithCount | null> {
-    const focus = await prisma.focus.findFirst({
+    const focus = await this.db.focus.findFirst({
       where: {
         id,
         userId,
@@ -93,7 +95,7 @@ export class PrismaFocusRepository implements IFocusRepository {
   }
 
   async create(data: CreateFocusData): Promise<Focus> {
-    return prisma.$transaction(async (tx) => {
+    return this.db.$transaction(async (tx) => {
       const focus = await tx.focus.create({
         data: {
           userId: data.userId,
@@ -108,7 +110,7 @@ export class PrismaFocusRepository implements IFocusRepository {
   }
 
   async update(id: string, userId: string, data: UpdateFocusData): Promise<Focus | null> {
-    return prisma.$transaction(async (tx) => {
+    return this.db.$transaction(async (tx) => {
       const result = await tx.focus.updateMany({
         where: { id, userId, deletedAt: null },
         data: {
@@ -126,7 +128,7 @@ export class PrismaFocusRepository implements IFocusRepository {
   }
 
   async softDelete(id: string, userId: string): Promise<boolean> {
-    return prisma.$transaction(async (tx) => {
+    return this.db.$transaction(async (tx) => {
       const focus = await tx.focus.findFirst({
         where: { id, userId, deletedAt: null }
       });

@@ -1,9 +1,18 @@
 import { ISubjectRepository, PrismaSubjectRepository, CreateSubjectData, UpdateSubjectData } from '../repositories/subjectRepository.js';
 import { createSubjectSchema, updateSubjectSchema, SubjectWithCount, Subject } from '@bokken/shared';
+import { PrismaClient } from '@prisma/client';
 import { AppError } from '../utils/errors.js';
 
 export class SubjectService {
-  constructor(private subjectRepository: ISubjectRepository = new PrismaSubjectRepository()) {}
+  private subjectRepository: ISubjectRepository;
+
+  constructor(repositoryOrDb: ISubjectRepository | PrismaClient = new PrismaSubjectRepository()) {
+    if ('findAllByFocusId' in repositoryOrDb) {
+      this.subjectRepository = repositoryOrDb;
+    } else {
+      this.subjectRepository = new PrismaSubjectRepository(repositoryOrDb);
+    }
+  }
 
   async listSubjects(focusId: string, userId: string): Promise<SubjectWithCount[]> {
     if (!focusId) {

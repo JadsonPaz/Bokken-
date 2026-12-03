@@ -103,6 +103,18 @@ export const questionSnapshotSchema = z.object({
   options: z.array(questionOptionSnapshotSchema)
 }).superRefine(validateQuestionSnapshot);
 
+/** Sensitive session-scoped data, fetched separately from the general content sync feed. */
+export const offlineQuizCorrectionPackageSchema = z.object({
+  sessionId: z.string().uuid(),
+  questions: z.array(z.object({
+    sessionQuestionId: z.string().uuid(),
+    questionId: z.string().uuid(),
+    snapshotVersion: z.number().int().positive(),
+    snapshot: questionSnapshotSchema
+  }).strict())
+}).strict();
+export type OfflineQuizCorrectionPackage = z.infer<typeof offlineQuizCorrectionPackageSchema>;
+
 export const questionSnapshotInputSchema = z.object({
   ...questionSnapshotShape,
   options: z.array(questionOptionSnapshotSchema).max(10, 'Uma pergunta pode ter no máximo 10 alternativas.')
@@ -273,7 +285,114 @@ export const submitQuizAnswerSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal(QuestionType.DISCURSIVE), assessment: z.nativeEnum(DiscursiveAssessment), idempotencyKey: z.string().uuid(), timeSpentSeconds: z.number().int().min(0).max(86400).default(0) }).strict()
 ]);
 
+export const idempotencyKeySchema = z.string().uuid();
+export const quizSkipRequestSchema = z.object({ idempotencyKey: idempotencyKeySchema }).strict();
+export const quizCompleteRequestSchema = z.object({ idempotencyKey: idempotencyKeySchema }).strict();
+
+const offlineAnswerSchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal(QuestionType.MULTIPLE_CHOICE), selectedOptionId: z.string().uuid(), timeSpentSeconds: z.number().int().min(0).max(86400).default(0) }).strict(),
+  z.object({ type: z.literal(QuestionType.DISCURSIVE), assessment: z.nativeEnum(DiscursiveAssessment), timeSpentSeconds: z.number().int().min(0).max(86400).default(0) }).strict()
+]);
+
+export const outboxPushPayloadSchema = z.object({
+  operations: z.array(z.discriminatedUnion('operation', [
+    z.object({ operation: z.literal('ANSWER_QUESTION'), idempotencyKey: idempotencyKeySchema, sessionId: z.string().uuid(), sessionQuestionId: z.string().uuid(), answer: offlineAnswerSchema }).strict(),
+    z.object({ operation: z.literal('SKIP_QUESTION'), idempotencyKey: idempotencyKeySchema, sessionId: z.string().uuid(), sessionQuestionId: z.string().uuid() }).strict(),
+    z.object({ operation: z.literal('COMPLETE_SESSION'), idempotencyKey: idempotencyKeySchema, sessionId: z.string().uuid() }).strict()
+  ])).min(1).max(100)
+}).strict();
+export type OutboxPushPayload = z.infer<typeof outboxPushPayloadSchema>;
+export type OutboxPushOperation = OutboxPushPayload['operations'][number];
+
+export const outboxPushResponseSchema = z.object({
+  results: z.array(z.object({
+    idempotencyKey: idempotencyKeySchema,
+    status: z.enum(['SYNCED', 'CONFLICT', 'RETRY']),
+    result: z.unknown(),
+    error: z.string().max(500).nullable()
+  }).strict()).max(100)
+}).strict().superRefine((value, ctx) => {
+  const keys = value.results.map(result => result.idempotencyKey);
+  if (new Set(keys).size !== keys.length) ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Chaves de resultado duplicadas.' });
+});
+export type OutboxPushResult = z.infer<typeof outboxPushResponseSchema>['results'][number];
+
 export const syncPushPayloadSchema = z.object({
   sessions: z.array(quizSessionSchema).max(100, 'Um lote pode conter no máximo 100 sessões.'),
   attempts: z.array(questionAttemptSchema).max(100, 'Um lote pode conter no máximo 100 tentativas.')
+});
+
+// ==========================================
+// SCHEMAS E CONTRATOS DE FLASHCARDS SRS
+// ==========================================
+
+export const srsRatingSchema = z.enum(['AGAIN', 'HARD', 'GOOD', 'EASY']);
+export const srsReviewSubmissionSchema = z.object({
+  eventId: z.string().uuid(),
+  questionId: z.string().uuid(),
+  revisionId: z.string().uuid(),
+  rating: srsRatingSchema,
+  reviewedAt: z.string().datetime({ offset: true })
+}).strict();
+export type SrsReviewSubmission = z.infer<typeof srsReviewSubmissionSchema>;
+
+export const srsProgressDtoSchema = z.object({
+  id: z.string().uuid(),
+  questionId: z.string().uuid(),
+  revisionId: z.string().uuid(),
+  repetitions: z.number().int().nonnegative(),
+  consecutiveCorrect: z.number().int().nonnegative(),
+  totalAttempts: z.number().int().nonnegative(),
+  totalCorrect: z.number().int().nonnegative(),
+  totalIncorrect: z.number().int().nonnegative(),
+  priorityScore: z.number().finite(),
+  lastAttemptAt: z.string().datetime().nullable(),
+  nextReviewAt: z.string().datetime().nullable(),
+  updatedAt: z.string().datetime(),
+  mastered: z.boolean()
+}).strict();
+export type SrsProgressDto = z.infer<typeof srsProgressDtoSchema>;
+
+export const srsReviewEventDtoSchema = z.object({
+  id: z.string().uuid(),
+  questionId: z.string().uuid(),
+  revisionId: z.string().uuid(),
+  rating: srsRatingSchema,
+  reviewedAt: z.string().datetime(),
+  receivedAt: z.string().datetime(),
+  sequence: z.number().int().positive()
+}).strict();
+export type SrsReviewEventDto = z.infer<typeof srsReviewEventDtoSchema>;
+
+export const srsCorrectionPackageDtoSchema = z.object({
+  userId: z.string().uuid(),
+  questionId: z.string().uuid(),
+  revisionId: z.string().uuid(),
+  revision: z.number().int().positive(),
+  contentHash: z.string().regex(/^[0-9a-f]{64}$/),
+  questionType: z.nativeEnum(QuestionType),
+  presentation: z.object({
+    type: z.nativeEnum(QuestionType),
+    statement: z.string(),
+    options: z.array(z.object({ id: z.string().uuid().optional(), text: z.string(), orderIndex: z.number().int().nonnegative() }).strict())
+  }).strict(),
+  correction: z.object({
+    explanation: z.string().nullable(),
+    expectedAnswer: z.string().nullable(),
+    options: z.array(z.object({ id: z.string().uuid().optional(), isCorrect: z.boolean(), orderIndex: z.number().int().nonnegative() }).strict())
+  }).strict()
+}).strict();
+export type SrsCorrectionPackageDto = z.infer<typeof srsCorrectionPackageDtoSchema>;
+
+export const srsCardSchema = z.object({
+  questionId: z.string().uuid(), revisionId: z.string().uuid(), revision: z.number().int().positive(),
+  contentHash: z.string().regex(/^[0-9a-f]{64}$/), type: z.nativeEnum(QuestionType), statement: z.string(),
+  options: z.array(z.object({ text: z.string(), orderIndex: z.number().int().nonnegative() })),
+  subjectId: z.string().uuid(), subjectName: z.string(), focusId: z.string().uuid(), focusName: z.string(),
+  status: z.enum(['NEW', 'PENDING', 'OVERDUE', 'SCHEDULED']), progress: srsProgressDtoSchema.nullable()
+});
+export type SrsCard = z.infer<typeof srsCardSchema>;
+export const srsCardsPageSchema = z.object({
+  items: z.array(srsCardSchema), page: z.number().int().positive(), totalPages: z.number().int().nonnegative(),
+  total: z.number().int().nonnegative(), limit: z.number().int().positive()
 });

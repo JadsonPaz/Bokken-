@@ -66,9 +66,70 @@ describe('Dexie — contratos locais e isolamento da outbox', () => {
     assert.deepEqual(await migrated.session.get('active_session'), priorSession);
     assert.deepEqual(
       migrated.tables.map(table => table.name).sort(),
-      ['foci', 'outbox', 'questions', 'quizSessionQuestions', 'quizSessions', 'session', 'subjects', 'syncCursors'].sort()
+      ['foci', 'outbox', 'questions', 'quizCorrectionPackages', 'quizSessionQuestions', 'quizSessions', 'session', 'subjects', 'syncCursors', 'srsCards', 'srsSessions', 'srsPackages', 'srsProgress', 'srsEvents'].sort()
     );
-    assert.equal(migrated.verno, 2);
+    assert.equal(migrated.verno, 5);
+  });
+
+  it('migra o outbox v2 para ordem por conta sem perder operações pendentes', async () => {
+    const name = `BokkenLocalDB-outbox-v2-${crypto.randomUUID()}`;
+    const userId = crypto.randomUUID();
+    const legacy = new Dexie(name);
+    legacy.version(1).stores({ session: 'key, userId' });
+    legacy.version(2).stores({
+      session: 'key, userId', foci: '&[userId+id], userId', subjects: '&[userId+id], userId',
+      questions: '&[userId+id], userId', quizSessions: '&[userId+id], userId',
+      quizSessionQuestions: '&[userId+id], userId', syncCursors: '&[userId+scope], userId',
+      outbox: '&[userId+id], userId, id, idempotencyKey, status, createdAt, updatedAt, [userId+idempotencyKey], [userId+status+createdAt], [userId+status+updatedAt], [userId+sessionId+createdAt]'
+    });
+    await legacy.table('outbox').bulkPut([
+      { userId, id: '00000000-0000-4000-8000-000000000002', idempotencyKey: '00000000-0000-4000-8000-000000000002', operation: 'SKIP_QUESTION', sessionId: 'session-a', status: 'PENDING_SYNC', createdAt: 10, updatedAt: 10 },
+      { userId, id: '00000000-0000-4000-8000-000000000001', idempotencyKey: '00000000-0000-4000-8000-000000000001', operation: 'ANSWER_QUESTION', sessionId: 'session-a', status: 'PROCESSING', createdAt: 10, updatedAt: 10 }
+    ]);
+    legacy.close();
+
+    const migrated = new BokkenDatabase(name);
+    openedDatabases.push(migrated);
+    await migrated.open();
+    const rows = await migrated.outbox.where('userId').equals(userId).sortBy('queueOrder');
+    assert.equal(rows.length, 2);
+    assert.deepEqual(rows.map(row => row.queueOrder), [1, 2]);
+    assert.equal(rows[0].status, 'PROCESSING');
+    assert.equal(rows[1].status, 'PENDING_SYNC');
+    assert.equal(migrated.verno, 5);
+  });
+
+  it('migra snapshots de revisão v3 para o store separado sem perder a sessão', async () => {
+    const name = `BokkenLocalDB-v3-corrections-${crypto.randomUUID()}`;
+    const userId = crypto.randomUUID(); const sessionId = crypto.randomUUID(); const itemId = crypto.randomUUID();
+    const questionId = crypto.randomUUID(); const optionId = crypto.randomUUID();
+    const legacy = new Dexie(name);
+    legacy.version(3).stores({
+      session: 'key, userId',
+      foci: '&[userId+id], userId, id, updatedAt, deletedAt, [userId+updatedAt]',
+      subjects: '&[userId+id], userId, id, focusId, updatedAt, deletedAt, [userId+focusId], [userId+updatedAt]',
+      questions: '&[userId+id], userId, id, subjectId, type, updatedAt, deletedAt, [userId+subjectId], [userId+updatedAt]',
+      quizSessions: '&[userId+id], userId, id, state, startedAt, [userId+state]',
+      quizSessionQuestions: '&[userId+id], userId, id, sessionId, questionId, position, status, [userId+sessionId], [userId+sessionId+position]',
+      syncCursors: '&[userId+scope], userId, scope, updatedAt',
+      outbox: '&[userId+id], userId, id, idempotencyKey, status, queueOrder, createdAt, updatedAt, [userId+idempotencyKey], [userId+status+createdAt], [userId+status+updatedAt], [userId+sessionId+createdAt], [userId+queueOrder]'
+    });
+    const now = new Date().toISOString();
+    await legacy.table('session').put({ key: 'active_session', userId, token: 'local', user: { id: userId }, savedAt: Date.now() });
+    await legacy.table('quizSessions').put({ userId, id: sessionId, mode: QuizMode.SUBJECT, totalQuestions: 1, startedAt: now, finishedAt: null, createdAt: now, updatedAt: now, state: 'ACTIVE', cachedAt: Date.now() });
+    await legacy.table('quizSessionQuestions').put({
+      userId, id: itemId, sessionId, questionId, position: 0, status: QuizQuestionStatus.ANSWERED, snapshotVersion: 1,
+      snapshot: { type: QuestionType.MULTIPLE_CHOICE, statement: 'Historical prompt', options: [{ id: optionId, text: 'A', orderIndex: 0 }] },
+      reviewSnapshot: { type: QuestionType.MULTIPLE_CHOICE, statement: 'Historical prompt', explanation: 'Why', expectedAnswer: null, options: [{ id: optionId, text: 'A', orderIndex: 0, isCorrect: true }] },
+      answeredAt: now, skippedAt: null, attempt: null, cachedAt: Date.now()
+    });
+    legacy.close();
+
+    const migrated = new BokkenDatabase(name); openedDatabases.push(migrated); await migrated.open();
+    assert.ok(await migrated.quizSessions.get([userId, sessionId]));
+    assert.equal((await migrated.quizSessionQuestions.get([userId, itemId]) as any).reviewSnapshot, undefined);
+    assert.equal((await migrated.quizCorrectionPackages.get([userId, itemId]))?.snapshot.options[0].isCorrect, true);
+    assert.equal(migrated.verno, 5);
   });
 
   it('cria e recupera conteúdo, manifesto e cursor por conta usando datas de API ISO', async () => {

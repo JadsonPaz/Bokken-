@@ -1,0 +1,652 @@
+one", "public"."users"."createdAt", "public"."users"."updatedAt" FROM "public"."users" WHERE ("public"."users"."email" = $1 AND 1=1) LIMIT $2 OFFSET $3
+prisma:query SELECT "public"."users"."id", "public"."users"."email", "public"."users"."passwordHash", "public"."users"."name", "public"."users"."timezone", "public"."users"."createdAt", "public"."users"."updatedAt" FROM "public"."users" WHERE ("public"."users"."email" = $1 AND 1=1) LIMIT $2 OFFSET $3
+prisma:query SELECT "public"."foci"."id", "public"."foci"."userId", "public"."foci"."name", "public"."foci"."description", "public"."foci"."color", "public"."foci"."createdAt", "public"."foci"."updatedAt", "public"."foci"."deletedAt" FROM "public"."foci" WHERE ("public"."foci"."userId" = $1 AND "public"."foci"."deletedAt" IS NULL) ORDER BY "public"."foci"."createdAt" DESC OFFSET $2
+prisma:query SELECT "public"."content_sync_states"."userId", "public"."content_sync_states"."lastSequence" FROM "public"."content_sync_states" WHERE ("public"."content_sync_states"."userId" = $1 AND 1=1) LIMIT $2 OFFSET $3
+prisma:error 
+Invalid `this.db.contentSyncState.findUnique()` invocation in
+C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\apps\backend\src\repositories\contentSyncRepository.ts:23:50
+
+  20 constructor(private readonly db: PrismaClient = prisma) {}
+  21 
+  22 async getLastSequence(userId: string): Promise<bigint> {
+→ 23   const state = await this.db.contentSyncState.findUnique(
+The table `public.content_sync_states` does not exist in the current database.
+💥 Erro interno não tratado: PrismaClientKnownRequestError: 
+Invalid `this.db.contentSyncState.findUnique()` invocation in
+C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\apps\backend\src\repositories\contentSyncRepository.ts:23:50
+
+  20 constructor(private readonly db: PrismaClient = prisma) {}
+  21 
+  22 async getLastSequence(userId: string): Promise<bigint> {
+→ 23   const state = await this.db.contentSyncState.findUnique(
+The table `public.content_sync_states` does not exist in the current database.
+    at ei.handleRequestError (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\node_modules\@prisma\client\src\runtime\RequestHandler.ts:228:13)
+    at ei.handleAndLogRequestError (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\node_modules\@prisma\client\src\runtime\RequestHandler.ts:174:12)
+    at ei.request (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\node_modules\@prisma\client\src\runtime\RequestHandler.ts:143:12)
+    at async a (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\node_modules\@prisma\client\src\runtime\getPrismaClient.ts:833:24)
+    at async PrismaContentSyncRepository.getLastSequence (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\apps\backend\src\repositories\contentSyncRepository.ts:23:19)
+    at async ContentSyncService.pull (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\apps\backend\src\services\contentSyncService.ts:88:17)
+    at async pull (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\apps\backend\src\controllers\contentSyncController.ts:23:20) {
+  code: 'P2021',
+  meta: {
+    modelName: 'ContentSyncState',
+    table: 'public.content_sync_states'
+  },
+  clientVersion: '6.19.3'
+}
+prisma:query SELECT "public"."subjects"."id", "public"."subjects"."focusId", COALESCE("aggr_selection_0_Question"."_aggr_count_questions", 0) AS "_aggr_count_questions" FROM "public"."subjects" LEFT JOIN (SELECT "public"."questions"."subjectId", COUNT(*) AS "_aggr_count_questions" FROM "public"."questions" WHERE "public"."questions"."deletedAt" IS NULL GROUP BY "public"."questions"."subjectId") AS "aggr_selection_0_Question" ON ("public"."subjects"."id" = "aggr_selection_0_Question"."subjectId") WHERE ("public"."subjects"."deletedAt" IS NULL AND "public"."subjects"."focusId" IN ($1)) OFFSET $2
+prisma:query SELECT "public"."foci"."id", "public"."foci"."userId", "public"."foci"."name", "public"."foci"."description", "public"."foci"."color", "public"."foci"."createdAt", "public"."foci"."updatedAt", "public"."foci"."deletedAt" FROM "public"."foci" WHERE ("public"."foci"."userId" = $1 AND "public"."foci"."deletedAt" IS NULL) ORDER BY "public"."foci"."createdAt" DESC OFFSET $2
+prisma:query SELECT "public"."subjects"."id", "public"."subjects"."focusId", COALESCE("aggr_selection_0_Question"."_aggr_count_questions", 0) AS "_aggr_count_questions" FROM "public"."subjects" LEFT JOIN (SELECT "public"."questions"."subjectId", COUNT(*) AS "_aggr_count_questions" FROM "public"."questions" WHERE "public"."questions"."deletedAt" IS NULL GROUP BY "public"."questions"."subjectId") AS "aggr_selection_0_Question" ON ("public"."subjects"."id" = "aggr_selection_0_Question"."subjectId") WHERE ("public"."subjects"."deletedAt" IS NULL AND "public"."subjects"."focusId" IN ($1)) OFFSET $2
+prisma:query SELECT 1
+prisma:query SELECT "public"."content_sync_states"."userId", "public"."content_sync_states"."lastSequence" FROM "public"."content_sync_states" WHERE ("public"."content_sync_states"."userId" = $1 AND 1=1) LIMIT $2 OFFSET $3
+prisma:error 
+Invalid `this.db.contentSyncState.findUnique()` invocation in
+C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\apps\backend\src\repositories\contentSyncRepository.ts:23:50
+
+  20 constructor(private readonly db: PrismaClient = prisma) {}
+  21 
+  22 async getLastSequence(userId: string): Promise<bigint> {
+→ 23   const state = await this.db.contentSyncState.findUnique(
+The table `public.content_sync_states` does not exist in the current database.
+💥 Erro interno não tratado: PrismaClientKnownRequestError: 
+Invalid `this.db.contentSyncState.findUnique()` invocation in
+C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\apps\backend\src\repositories\contentSyncRepository.ts:23:50
+
+  20 constructor(private readonly db: PrismaClient = prisma) {}
+  21 
+  22 async getLastSequence(userId: string): Promise<bigint> {
+→ 23   const state = await this.db.contentSyncState.findUnique(
+The table `public.content_sync_states` does not exist in the current database.
+    at ei.handleRequestError (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\node_modules\@prisma\client\src\runtime\RequestHandler.ts:228:13)
+    at ei.handleAndLogRequestError (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\node_modules\@prisma\client\src\runtime\RequestHandler.ts:174:12)
+    at ei.request (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\node_modules\@prisma\client\src\runtime\RequestHandler.ts:143:12)
+    at async a (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\node_modules\@prisma\client\src\runtime\getPrismaClient.ts:833:24)
+    at async PrismaContentSyncRepository.getLastSequence (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\apps\backend\src\repositories\contentSyncRepository.ts:23:19)
+    at async ContentSyncService.pull (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\apps\backend\src\services\contentSyncService.ts:88:17)
+    at async pull (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\apps\backend\src\controllers\contentSyncController.ts:23:20) {
+  code: 'P2021',
+  meta: {
+    modelName: 'ContentSyncState',
+    table: 'public.content_sync_states'
+  },
+  clientVersion: '6.19.3'
+}
+prisma:query SELECT "public"."content_sync_states"."userId", "public"."content_sync_states"."lastSequence" FROM "public"."content_sync_states" WHERE ("public"."content_sync_states"."userId" = $1 AND 1=1) LIMIT $2 OFFSET $3
+prisma:error 
+Invalid `this.db.contentSyncState.findUnique()` invocation in
+C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\apps\backend\src\repositories\contentSyncRepository.ts:23:50
+
+  20 constructor(private readonly db: PrismaClient = prisma) {}
+  21 
+  22 async getLastSequence(userId: string): Promise<bigint> {
+→ 23   const state = await this.db.contentSyncState.findUnique(
+The table `public.content_sync_states` does not exist in the current database.
+💥 Erro interno não tratado: PrismaClientKnownRequestError: 
+Invalid `this.db.contentSyncState.findUnique()` invocation in
+C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\apps\backend\src\repositories\contentSyncRepository.ts:23:50
+
+  20 constructor(private readonly db: PrismaClient = prisma) {}
+  21 
+  22 async getLastSequence(userId: string): Promise<bigint> {
+→ 23   const state = await this.db.contentSyncState.findUnique(
+The table `public.content_sync_states` does not exist in the current database.
+    at ei.handleRequestError (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\node_modules\@prisma\client\src\runtime\RequestHandler.ts:228:13)
+    at ei.handleAndLogRequestError (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\node_modules\@prisma\client\src\runtime\RequestHandler.ts:174:12)
+    at ei.request (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\node_modules\@prisma\client\src\runtime\RequestHandler.ts:143:12)
+    at async a (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\node_modules\@prisma\client\src\runtime\getPrismaClient.ts:833:24)
+    at async PrismaContentSyncRepository.getLastSequence (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\apps\backend\src\repositories\contentSyncRepository.ts:23:19)
+    at async ContentSyncService.pull (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\apps\backend\src\services\contentSyncService.ts:88:17)
+    at async pull (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\apps\backend\src\controllers\contentSyncController.ts:23:20) {
+  code: 'P2021',
+  meta: {
+    modelName: 'ContentSyncState',
+    table: 'public.content_sync_states'
+  },
+  clientVersion: '6.19.3'
+}
+prisma:query SELECT "public"."content_sync_states"."userId", "public"."content_sync_states"."lastSequence" FROM "public"."content_sync_states" WHERE ("public"."content_sync_states"."userId" = $1 AND 1=1) LIMIT $2 OFFSET $3
+prisma:error 
+Invalid `this.db.contentSyncState.findUnique()` invocation in
+C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\apps\backend\src\repositories\contentSyncRepository.ts:23:50
+
+  20 constructor(private readonly db: PrismaClient = prisma) {}
+  21 
+  22 async getLastSequence(userId: string): Promise<bigint> {
+→ 23   const state = await this.db.contentSyncState.findUnique(
+The table `public.content_sync_states` does not exist in the current database.
+💥 Erro interno não tratado: PrismaClientKnownRequestError: 
+Invalid `this.db.contentSyncState.findUnique()` invocation in
+C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\apps\backend\src\repositories\contentSyncRepository.ts:23:50
+
+  20 constructor(private readonly db: PrismaClient = prisma) {}
+  21 
+  22 async getLastSequence(userId: string): Promise<bigint> {
+→ 23   const state = await this.db.contentSyncState.findUnique(
+The table `public.content_sync_states` does not exist in the current database.
+    at ei.handleRequestError (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\node_modules\@prisma\client\src\runtime\RequestHandler.ts:228:13)
+    at ei.handleAndLogRequestError (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\node_modules\@prisma\client\src\runtime\RequestHandler.ts:174:12)
+    at ei.request (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\node_modules\@prisma\client\src\runtime\RequestHandler.ts:143:12)
+    at async a (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\node_modules\@prisma\client\src\runtime\getPrismaClient.ts:833:24)
+    at async PrismaContentSyncRepository.getLastSequence (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\apps\backend\src\repositories\contentSyncRepository.ts:23:19)
+    at async ContentSyncService.pull (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\apps\backend\src\services\contentSyncService.ts:88:17)
+    at async pull (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\apps\backend\src\controllers\contentSyncController.ts:23:20) {
+  code: 'P2021',
+  meta: {
+    modelName: 'ContentSyncState',
+    table: 'public.content_sync_states'
+  },
+  clientVersion: '6.19.3'
+}
+prisma:query SELECT "public"."foci"."id", "public"."foci"."userId", "public"."foci"."name", "public"."foci"."description", "public"."foci"."color", "public"."foci"."createdAt", "public"."foci"."updatedAt", "public"."foci"."deletedAt" FROM "public"."foci" WHERE ("public"."foci"."userId" = $1 AND "public"."foci"."deletedAt" IS NULL) ORDER BY "public"."foci"."createdAt" DESC OFFSET $2
+prisma:query SELECT "public"."subjects"."id", "public"."subjects"."focusId", COALESCE("aggr_selection_0_Question"."_aggr_count_questions", 0) AS "_aggr_count_questions" FROM "public"."subjects" LEFT JOIN (SELECT "public"."questions"."subjectId", COUNT(*) AS "_aggr_count_questions" FROM "public"."questions" WHERE "public"."questions"."deletedAt" IS NULL GROUP BY "public"."questions"."subjectId") AS "aggr_selection_0_Question" ON ("public"."subjects"."id" = "aggr_selection_0_Question"."subjectId") WHERE ("public"."subjects"."deletedAt" IS NULL AND "public"."subjects"."focusId" IN ($1)) OFFSET $2
+prisma:query SELECT "public"."foci"."id", "public"."foci"."userId", "public"."foci"."name", "public"."foci"."description", "public"."foci"."color", "public"."foci"."createdAt", "public"."foci"."updatedAt", "public"."foci"."deletedAt" FROM "public"."foci" WHERE ("public"."foci"."userId" = $1 AND "public"."foci"."deletedAt" IS NULL) ORDER BY "public"."foci"."createdAt" DESC OFFSET $2
+prisma:query SELECT "public"."subjects"."id", "public"."subjects"."focusId", COALESCE("aggr_selection_0_Question"."_aggr_count_questions", 0) AS "_aggr_count_questions" FROM "public"."subjects" LEFT JOIN (SELECT "public"."questions"."subjectId", COUNT(*) AS "_aggr_count_questions" FROM "public"."questions" WHERE "public"."questions"."deletedAt" IS NULL GROUP BY "public"."questions"."subjectId") AS "aggr_selection_0_Question" ON ("public"."subjects"."id" = "aggr_selection_0_Question"."subjectId") WHERE ("public"."subjects"."deletedAt" IS NULL AND "public"."subjects"."focusId" IN ($1)) OFFSET $2
+prisma:query SELECT "public"."foci"."id", "public"."foci"."userId", "public"."foci"."name", "public"."foci"."description", "public"."foci"."color", "public"."foci"."createdAt", "public"."foci"."updatedAt", "public"."foci"."deletedAt" FROM "public"."foci" WHERE ("public"."foci"."id" = $1 AND "public"."foci"."userId" = $2 AND "public"."foci"."deletedAt" IS NULL) LIMIT $3 OFFSET $4
+prisma:query SELECT "public"."subjects"."id", "public"."subjects"."focusId", "public"."subjects"."name", "public"."subjects"."description", "public"."subjects"."createdAt", "public"."subjects"."updatedAt", "public"."subjects"."deletedAt", COALESCE("aggr_selection_0_Question"."_aggr_count_questions", 0) AS "_aggr_count_questions" FROM "public"."subjects" LEFT JOIN (SELECT "public"."questions"."subjectId", COUNT(*) AS "_aggr_count_questions" FROM "public"."questions" WHERE "public"."questions"."deletedAt" IS NULL GROUP BY "public"."questions"."subjectId") AS "aggr_selection_0_Question" ON ("public"."subjects"."id" = "aggr_selection_0_Question"."subjectId") WHERE ("public"."subjects"."focusId" = $1 AND "public"."subjects"."deletedAt" IS NULL) ORDER BY "public"."subjects"."createdAt" ASC OFFSET $2
+prisma:query SELECT "public"."foci"."id", "public"."foci"."userId", "public"."foci"."name", "public"."foci"."description", "public"."foci"."color", "public"."foci"."createdAt", "public"."foci"."updatedAt", "public"."foci"."deletedAt" FROM "public"."foci" WHERE ("public"."foci"."id" = $1 AND "public"."foci"."userId" = $2 AND "public"."foci"."deletedAt" IS NULL) LIMIT $3 OFFSET $4
+prisma:query SELECT "public"."subjects"."id", "public"."subjects"."focusId", "public"."subjects"."name", "public"."subjects"."description", "public"."subjects"."createdAt", "public"."subjects"."updatedAt", "public"."subjects"."deletedAt", COALESCE("aggr_selection_0_Question"."_aggr_count_questions", 0) AS "_aggr_count_questions" FROM "public"."subjects" LEFT JOIN (SELECT "public"."questions"."subjectId", COUNT(*) AS "_aggr_count_questions" FROM "public"."questions" WHERE "public"."questions"."deletedAt" IS NULL GROUP BY "public"."questions"."subjectId") AS "aggr_selection_0_Question" ON ("public"."subjects"."id" = "aggr_selection_0_Question"."subjectId") WHERE ("public"."subjects"."focusId" = $1 AND "public"."subjects"."deletedAt" IS NULL) ORDER BY "public"."subjects"."createdAt" ASC OFFSET $2
+prisma:query SELECT "public"."foci"."id", "public"."foci"."userId", "public"."foci"."name", "public"."foci"."description", "public"."foci"."color", "public"."foci"."createdAt", "public"."foci"."updatedAt", "public"."foci"."deletedAt" FROM "public"."foci" WHERE ("public"."foci"."userId" = $1 AND "public"."foci"."deletedAt" IS NULL) ORDER BY "public"."foci"."createdAt" DESC OFFSET $2
+prisma:query SELECT "public"."subjects"."id", "public"."subjects"."focusId", COALESCE("aggr_selection_0_Question"."_aggr_count_questions", 0) AS "_aggr_count_questions" FROM "public"."subjects" LEFT JOIN (SELECT "public"."questions"."subjectId", COUNT(*) AS "_aggr_count_questions" FROM "public"."questions" WHERE "public"."questions"."deletedAt" IS NULL GROUP BY "public"."questions"."subjectId") AS "aggr_selection_0_Question" ON ("public"."subjects"."id" = "aggr_selection_0_Question"."subjectId") WHERE ("public"."subjects"."deletedAt" IS NULL AND "public"."subjects"."focusId" IN ($1)) OFFSET $2
+prisma:query SELECT "public"."foci"."id", "public"."foci"."userId", "public"."foci"."name", "public"."foci"."description", "public"."foci"."color", "public"."foci"."createdAt", "public"."foci"."updatedAt", "public"."foci"."deletedAt" FROM "public"."foci" WHERE ("public"."foci"."userId" = $1 AND "public"."foci"."deletedAt" IS NULL) ORDER BY "public"."foci"."createdAt" DESC OFFSET $2
+prisma:query SELECT "public"."subjects"."id", "public"."subjects"."focusId", COALESCE("aggr_selection_0_Question"."_aggr_count_questions", 0) AS "_aggr_count_questions" FROM "public"."subjects" LEFT JOIN (SELECT "public"."questions"."subjectId", COUNT(*) AS "_aggr_count_questions" FROM "public"."questions" WHERE "public"."questions"."deletedAt" IS NULL GROUP BY "public"."questions"."subjectId") AS "aggr_selection_0_Question" ON ("public"."subjects"."id" = "aggr_selection_0_Question"."subjectId") WHERE ("public"."subjects"."deletedAt" IS NULL AND "public"."subjects"."focusId" IN ($1)) OFFSET $2
+prisma:query SELECT "public"."foci"."id", "public"."foci"."userId", "public"."foci"."name", "public"."foci"."description", "public"."foci"."color", "public"."foci"."createdAt", "public"."foci"."updatedAt", "public"."foci"."deletedAt" FROM "public"."foci" WHERE ("public"."foci"."id" = $1 AND "public"."foci"."userId" = $2 AND "public"."foci"."deletedAt" IS NULL) LIMIT $3 OFFSET $4
+prisma:query SELECT 1
+prisma:query SELECT "public"."foci"."id", "public"."foci"."userId", "public"."foci"."name", "public"."foci"."description", "public"."foci"."color", "public"."foci"."createdAt", "public"."foci"."updatedAt", "public"."foci"."deletedAt" FROM "public"."foci" WHERE ("public"."foci"."id" = $1 AND "public"."foci"."userId" = $2 AND "public"."foci"."deletedAt" IS NULL) LIMIT $3 OFFSET $4
+prisma:query SELECT "public"."subjects"."id", "public"."subjects"."focusId", COALESCE("aggr_selection_0_Question"."_aggr_count_questions", 0) AS "_aggr_count_questions" FROM "public"."subjects" LEFT JOIN (SELECT "public"."questions"."subjectId", COUNT(*) AS "_aggr_count_questions" FROM "public"."questions" WHERE "public"."questions"."deletedAt" IS NULL GROUP BY "public"."questions"."subjectId") AS "aggr_selection_0_Question" ON ("public"."subjects"."id" = "aggr_selection_0_Question"."subjectId") WHERE ("public"."subjects"."deletedAt" IS NULL AND "public"."subjects"."focusId" IN ($1)) ORDER BY "public"."subjects"."createdAt" ASC OFFSET $2
+prisma:query SELECT "public"."subjects"."id", "public"."subjects"."focusId", "public"."subjects"."name", "public"."subjects"."description", "public"."subjects"."createdAt", "public"."subjects"."updatedAt", "public"."subjects"."deletedAt", COALESCE("aggr_selection_0_Question"."_aggr_count_questions", 0) AS "_aggr_count_questions" FROM "public"."subjects" LEFT JOIN (SELECT "public"."questions"."subjectId", COUNT(*) AS "_aggr_count_questions" FROM "public"."questions" WHERE "public"."questions"."deletedAt" IS NULL GROUP BY "public"."questions"."subjectId") AS "aggr_selection_0_Question" ON ("public"."subjects"."id" = "aggr_selection_0_Question"."subjectId") WHERE ("public"."subjects"."focusId" = $1 AND "public"."subjects"."deletedAt" IS NULL) ORDER BY "public"."subjects"."createdAt" ASC OFFSET $2
+prisma:query SELECT "public"."foci"."id", "public"."foci"."userId", "public"."foci"."name", "public"."foci"."description", "public"."foci"."color", "public"."foci"."createdAt", "public"."foci"."updatedAt", "public"."foci"."deletedAt" FROM "public"."foci" WHERE ("public"."foci"."id" = $1 AND "public"."foci"."userId" = $2 AND "public"."foci"."deletedAt" IS NULL) LIMIT $3 OFFSET $4
+prisma:query SELECT "public"."subjects"."id", "public"."subjects"."focusId", COALESCE("aggr_selection_0_Question"."_aggr_count_questions", 0) AS "_aggr_count_questions" FROM "public"."subjects" LEFT JOIN (SELECT "public"."questions"."subjectId", COUNT(*) AS "_aggr_count_questions" FROM "public"."questions" WHERE "public"."questions"."deletedAt" IS NULL GROUP BY "public"."questions"."subjectId") AS "aggr_selection_0_Question" ON ("public"."subjects"."id" = "aggr_selection_0_Question"."subjectId") WHERE ("public"."subjects"."deletedAt" IS NULL AND "public"."subjects"."focusId" IN ($1)) ORDER BY "public"."subjects"."createdAt" ASC OFFSET $2
+prisma:query SELECT "public"."foci"."id", "public"."foci"."userId", "public"."foci"."name", "public"."foci"."description", "public"."foci"."color", "public"."foci"."createdAt", "public"."foci"."updatedAt", "public"."foci"."deletedAt" FROM "public"."foci" WHERE ("public"."foci"."id" = $1 AND "public"."foci"."userId" = $2 AND "public"."foci"."deletedAt" IS NULL) LIMIT $3 OFFSET $4
+prisma:query SELECT "public"."subjects"."id", "public"."subjects"."focusId", "public"."subjects"."name", "public"."subjects"."description", "public"."subjects"."createdAt", "public"."subjects"."updatedAt", "public"."subjects"."deletedAt", COALESCE("aggr_selection_0_Question"."_aggr_count_questions", 0) AS "_aggr_count_questions" FROM "public"."subjects" LEFT JOIN (SELECT "public"."questions"."subjectId", COUNT(*) AS "_aggr_count_questions" FROM "public"."questions" WHERE "public"."questions"."deletedAt" IS NULL GROUP BY "public"."questions"."subjectId") AS "aggr_selection_0_Question" ON ("public"."subjects"."id" = "aggr_selection_0_Question"."subjectId") WHERE ("public"."subjects"."focusId" = $1 AND "public"."subjects"."deletedAt" IS NULL) ORDER BY "public"."subjects"."createdAt" ASC OFFSET $2
+prisma:query SELECT "public"."content_sync_states"."userId", "public"."content_sync_states"."lastSequence" FROM "public"."content_sync_states" WHERE ("public"."content_sync_states"."userId" = $1 AND 1=1) LIMIT $2 OFFSET $3
+prisma:error 
+Invalid `this.db.contentSyncState.findUnique()` invocation in
+C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\apps\backend\src\repositories\contentSyncRepository.ts:23:50
+
+  20 constructor(private readonly db: PrismaClient = prisma) {}
+  21 
+  22 async getLastSequence(userId: string): Promise<bigint> {
+→ 23   const state = await this.db.contentSyncState.findUnique(
+The table `public.content_sync_states` does not exist in the current database.
+💥 Erro interno não tratado: PrismaClientKnownRequestError: 
+Invalid `this.db.contentSyncState.findUnique()` invocation in
+C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\apps\backend\src\repositories\contentSyncRepository.ts:23:50
+
+  20 constructor(private readonly db: PrismaClient = prisma) {}
+  21 
+  22 async getLastSequence(userId: string): Promise<bigint> {
+→ 23   const state = await this.db.contentSyncState.findUnique(
+The table `public.content_sync_states` does not exist in the current database.
+    at ei.handleRequestError (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\node_modules\@prisma\client\src\runtime\RequestHandler.ts:228:13)
+    at ei.handleAndLogRequestError (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\node_modules\@prisma\client\src\runtime\RequestHandler.ts:174:12)
+    at ei.request (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\node_modules\@prisma\client\src\runtime\RequestHandler.ts:143:12)
+    at async a (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\node_modules\@prisma\client\src\runtime\getPrismaClient.ts:833:24)
+    at async PrismaContentSyncRepository.getLastSequence (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\apps\backend\src\repositories\contentSyncRepository.ts:23:19)
+    at async ContentSyncService.pull (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\apps\backend\src\services\contentSyncService.ts:88:17)
+    at async pull (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\apps\backend\src\controllers\contentSyncController.ts:23:20) {
+  code: 'P2021',
+  meta: {
+    modelName: 'ContentSyncState',
+    table: 'public.content_sync_states'
+  },
+  clientVersion: '6.19.3'
+}
+prisma:query SELECT "public"."users"."id", "public"."users"."email", "public"."users"."passwordHash", "public"."users"."name", "public"."users"."timezone", "public"."users"."createdAt", "public"."users"."updatedAt" FROM "public"."users" WHERE ("public"."users"."id" = $1 AND 1=1) LIMIT $2 OFFSET $3
+prisma:query SELECT "public"."users"."id", "public"."users"."email", "public"."users"."passwordHash", "public"."users"."name", "public"."users"."timezone", "public"."users"."createdAt", "public"."users"."updatedAt" FROM "public"."users" WHERE ("public"."users"."id" = $1 AND 1=1) LIMIT $2 OFFSET $3
+prisma:query SELECT "public"."foci"."id", "public"."foci"."userId", "public"."foci"."name", "public"."foci"."description", "public"."foci"."color", "public"."foci"."createdAt", "public"."foci"."updatedAt", "public"."foci"."deletedAt" FROM "public"."foci" WHERE ("public"."foci"."id" = $1 AND "public"."foci"."userId" = $2 AND "public"."foci"."deletedAt" IS NULL) LIMIT $3 OFFSET $4
+prisma:query SELECT 1
+prisma:query SELECT "public"."subjects"."id", "public"."subjects"."focusId", COALESCE("aggr_selection_0_Question"."_aggr_count_questions", 0) AS "_aggr_count_questions" FROM "public"."subjects" LEFT JOIN (SELECT "public"."questions"."subjectId", COUNT(*) AS "_aggr_count_questions" FROM "public"."questions" WHERE "public"."questions"."deletedAt" IS NULL GROUP BY "public"."questions"."subjectId") AS "aggr_selection_0_Question" ON ("public"."subjects"."id" = "aggr_selection_0_Question"."subjectId") WHERE ("public"."subjects"."deletedAt" IS NULL AND "public"."subjects"."focusId" IN ($1)) ORDER BY "public"."subjects"."createdAt" ASC OFFSET $2
+prisma:query SELECT "public"."foci"."id", "public"."foci"."userId", "public"."foci"."name", "public"."foci"."description", "public"."foci"."color", "public"."foci"."createdAt", "public"."foci"."updatedAt", "public"."foci"."deletedAt" FROM "public"."foci" WHERE ("public"."foci"."id" = $1 AND "public"."foci"."userId" = $2 AND "public"."foci"."deletedAt" IS NULL) LIMIT $3 OFFSET $4
+prisma:query SELECT "public"."content_sync_states"."userId", "public"."content_sync_states"."lastSequence" FROM "public"."content_sync_states" WHERE ("public"."content_sync_states"."userId" = $1 AND 1=1) LIMIT $2 OFFSET $3
+prisma:error 
+Invalid `this.db.contentSyncState.findUnique()` invocation in
+C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\apps\backend\src\repositories\contentSyncRepository.ts:23:50
+
+  20 constructor(private readonly db: PrismaClient = prisma) {}
+  21 
+  22 async getLastSequence(userId: string): Promise<bigint> {
+→ 23   const state = await this.db.contentSyncState.findUnique(
+The table `public.content_sync_states` does not exist in the current database.
+💥 Erro interno não tratado: PrismaClientKnownRequestError: 
+Invalid `this.db.contentSyncState.findUnique()` invocation in
+C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\apps\backend\src\repositories\contentSyncRepository.ts:23:50
+
+  20 constructor(private readonly db: PrismaClient = prisma) {}
+  21 
+  22 async getLastSequence(userId: string): Promise<bigint> {
+→ 23   const state = await this.db.contentSyncState.findUnique(
+The table `public.content_sync_states` does not exist in the current database.
+    at ei.handleRequestError (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\node_modules\@prisma\client\src\runtime\RequestHandler.ts:228:13)
+    at ei.handleAndLogRequestError (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\node_modules\@prisma\client\src\runtime\RequestHandler.ts:174:12)
+    at ei.request (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\node_modules\@prisma\client\src\runtime\RequestHandler.ts:143:12)
+    at async a (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\node_modules\@prisma\client\src\runtime\getPrismaClient.ts:833:24)
+    at async PrismaContentSyncRepository.getLastSequence (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\apps\backend\src\repositories\contentSyncRepository.ts:23:19)
+    at async ContentSyncService.pull (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\apps\backend\src\services\contentSyncService.ts:88:17)
+    at async pull (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\apps\backend\src\controllers\contentSyncController.ts:23:20) {
+  code: 'P2021',
+  meta: {
+    modelName: 'ContentSyncState',
+    table: 'public.content_sync_states'
+  },
+  clientVersion: '6.19.3'
+}
+prisma:query SELECT "public"."subjects"."id", "public"."subjects"."focusId", "public"."subjects"."name", "public"."subjects"."description", "public"."subjects"."createdAt", "public"."subjects"."updatedAt", "public"."subjects"."deletedAt", COALESCE("aggr_selection_0_Question"."_aggr_count_questions", 0) AS "_aggr_count_questions" FROM "public"."subjects" LEFT JOIN (SELECT "public"."questions"."subjectId", COUNT(*) AS "_aggr_count_questions" FROM "public"."questions" WHERE "public"."questions"."deletedAt" IS NULL GROUP BY "public"."questions"."subjectId") AS "aggr_selection_0_Question" ON ("public"."subjects"."id" = "aggr_selection_0_Question"."subjectId") WHERE ("public"."subjects"."focusId" = $1 AND "public"."subjects"."deletedAt" IS NULL) ORDER BY "public"."subjects"."createdAt" ASC OFFSET $2
+prisma:query SELECT "public"."foci"."id", "public"."foci"."userId", "public"."foci"."name", "public"."foci"."description", "public"."foci"."color", "public"."foci"."createdAt", "public"."foci"."updatedAt", "public"."foci"."deletedAt" FROM "public"."foci" WHERE ("public"."foci"."id" = $1 AND "public"."foci"."userId" = $2 AND "public"."foci"."deletedAt" IS NULL) LIMIT $3 OFFSET $4
+prisma:query SELECT "public"."subjects"."id", "public"."subjects"."focusId", COALESCE("aggr_selection_0_Question"."_aggr_count_questions", 0) AS "_aggr_count_questions" FROM "public"."subjects" LEFT JOIN (SELECT "public"."questions"."subjectId", COUNT(*) AS "_aggr_count_questions" FROM "public"."questions" WHERE "public"."questions"."deletedAt" IS NULL GROUP BY "public"."questions"."subjectId") AS "aggr_selection_0_Question" ON ("public"."subjects"."id" = "aggr_selection_0_Question"."subjectId") WHERE ("public"."subjects"."deletedAt" IS NULL AND "public"."subjects"."focusId" IN ($1)) ORDER BY "public"."subjects"."createdAt" ASC OFFSET $2
+prisma:query SELECT "public"."foci"."id", "public"."foci"."userId", "public"."foci"."name", "public"."foci"."description", "public"."foci"."color", "public"."foci"."createdAt", "public"."foci"."updatedAt", "public"."foci"."deletedAt" FROM "public"."foci" WHERE ("public"."foci"."id" = $1 AND "public"."foci"."userId" = $2 AND "public"."foci"."deletedAt" IS NULL) LIMIT $3 OFFSET $4
+prisma:query SELECT "public"."subjects"."id", "public"."subjects"."focusId", "public"."subjects"."name", "public"."subjects"."description", "public"."subjects"."createdAt", "public"."subjects"."updatedAt", "public"."subjects"."deletedAt", COALESCE("aggr_selection_0_Question"."_aggr_count_questions", 0) AS "_aggr_count_questions" FROM "public"."subjects" LEFT JOIN (SELECT "public"."questions"."subjectId", COUNT(*) AS "_aggr_count_questions" FROM "public"."questions" WHERE "public"."questions"."deletedAt" IS NULL GROUP BY "public"."questions"."subjectId") AS "aggr_selection_0_Question" ON ("public"."subjects"."id" = "aggr_selection_0_Question"."subjectId") WHERE ("public"."subjects"."focusId" = $1 AND "public"."subjects"."deletedAt" IS NULL) ORDER BY "public"."subjects"."createdAt" ASC OFFSET $2
+prisma:query SELECT "public"."users"."id", "public"."users"."email", "public"."users"."passwordHash", "public"."users"."name", "public"."users"."timezone", "public"."users"."createdAt", "public"."users"."updatedAt" FROM "public"."users" WHERE ("public"."users"."id" = $1 AND 1=1) LIMIT $2 OFFSET $3
+prisma:query SELECT "public"."users"."id", "public"."users"."email", "public"."users"."passwordHash", "public"."users"."name", "public"."users"."timezone", "public"."users"."createdAt", "public"."users"."updatedAt" FROM "public"."users" WHERE ("public"."users"."id" = $1 AND 1=1) LIMIT $2 OFFSET $3
+prisma:query SELECT "public"."foci"."id", "public"."foci"."userId", "public"."foci"."name", "public"."foci"."description", "public"."foci"."color", "public"."foci"."createdAt", "public"."foci"."updatedAt", "public"."foci"."deletedAt" FROM "public"."foci" WHERE ("public"."foci"."id" = $1 AND "public"."foci"."userId" = $2 AND "public"."foci"."deletedAt" IS NULL) LIMIT $3 OFFSET $4
+prisma:query SELECT "public"."subjects"."id", "public"."subjects"."focusId", COALESCE("aggr_selection_0_Question"."_aggr_count_questions", 0) AS "_aggr_count_questions" FROM "public"."subjects" LEFT JOIN (SELECT "public"."questions"."subjectId", COUNT(*) AS "_aggr_count_questions" FROM "public"."questions" WHERE "public"."questions"."deletedAt" IS NULL GROUP BY "public"."questions"."subjectId") AS "aggr_selection_0_Question" ON ("public"."subjects"."id" = "aggr_selection_0_Question"."subjectId") WHERE ("public"."subjects"."deletedAt" IS NULL AND "public"."subjects"."focusId" IN ($1)) ORDER BY "public"."subjects"."createdAt" ASC OFFSET $2
+prisma:query SELECT "public"."foci"."id", "public"."foci"."userId", "public"."foci"."name", "public"."foci"."description", "public"."foci"."color", "public"."foci"."createdAt", "public"."foci"."updatedAt", "public"."foci"."deletedAt" FROM "public"."foci" WHERE ("public"."foci"."id" = $1 AND "public"."foci"."userId" = $2 AND "public"."foci"."deletedAt" IS NULL) LIMIT $3 OFFSET $4
+prisma:query SELECT "public"."subjects"."id", "public"."subjects"."focusId", "public"."subjects"."name", "public"."subjects"."description", "public"."subjects"."createdAt", "public"."subjects"."updatedAt", "public"."subjects"."deletedAt", COALESCE("aggr_selection_0_Question"."_aggr_count_questions", 0) AS "_aggr_count_questions" FROM "public"."subjects" LEFT JOIN (SELECT "public"."questions"."subjectId", COUNT(*) AS "_aggr_count_questions" FROM "public"."questions" WHERE "public"."questions"."deletedAt" IS NULL GROUP BY "public"."questions"."subjectId") AS "aggr_selection_0_Question" ON ("public"."subjects"."id" = "aggr_selection_0_Question"."subjectId") WHERE ("public"."subjects"."focusId" = $1 AND "public"."subjects"."deletedAt" IS NULL) ORDER BY "public"."subjects"."createdAt" ASC OFFSET $2
+prisma:query SELECT "public"."content_sync_states"."userId", "public"."content_sync_states"."lastSequence" FROM "public"."content_sync_states" WHERE ("public"."content_sync_states"."userId" = $1 AND 1=1) LIMIT $2 OFFSET $3
+prisma:error 
+Invalid `this.db.contentSyncState.findUnique()` invocation in
+C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\apps\backend\src\repositories\contentSyncRepository.ts:23:50
+
+  20 constructor(private readonly db: PrismaClient = prisma) {}
+  21 
+  22 async getLastSequence(userId: string): Promise<bigint> {
+→ 23   const state = await this.db.contentSyncState.findUnique(
+The table `public.content_sync_states` does not exist in the current database.
+💥 Erro interno não tratado: PrismaClientKnownRequestError: 
+Invalid `this.db.contentSyncState.findUnique()` invocation in
+C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\apps\backend\src\repositories\contentSyncRepository.ts:23:50
+
+  20 constructor(private readonly db: PrismaClient = prisma) {}
+  21 
+  22 async getLastSequence(userId: string): Promise<bigint> {
+→ 23   const state = await this.db.contentSyncState.findUnique(
+The table `public.content_sync_states` does not exist in the current database.
+    at ei.handleRequestError (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\node_modules\@prisma\client\src\runtime\RequestHandler.ts:228:13)
+    at ei.handleAndLogRequestError (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\node_modules\@prisma\client\src\runtime\RequestHandler.ts:174:12)
+    at ei.request (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\node_modules\@prisma\client\src\runtime\RequestHandler.ts:143:12)
+    at async a (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\node_modules\@prisma\client\src\runtime\getPrismaClient.ts:833:24)
+    at async PrismaContentSyncRepository.getLastSequence (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\apps\backend\src\repositories\contentSyncRepository.ts:23:19)
+    at async ContentSyncService.pull (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\apps\backend\src\services\contentSyncService.ts:88:17)
+    at async pull (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\apps\backend\src\controllers\contentSyncController.ts:23:20) {
+  code: 'P2021',
+  meta: {
+    modelName: 'ContentSyncState',
+    table: 'public.content_sync_states'
+  },
+  clientVersion: '6.19.3'
+}
+prisma:query SELECT "public"."foci"."id", "public"."foci"."userId", "public"."foci"."name", "public"."foci"."description", "public"."foci"."color", "public"."foci"."createdAt", "public"."foci"."updatedAt", "public"."foci"."deletedAt" FROM "public"."foci" WHERE ("public"."foci"."id" = $1 AND "public"."foci"."userId" = $2 AND "public"."foci"."deletedAt" IS NULL) LIMIT $3 OFFSET $4
+prisma:query SELECT "public"."subjects"."id", "public"."subjects"."focusId", COALESCE("aggr_selection_0_Question"."_aggr_count_questions", 0) AS "_aggr_count_questions" FROM "public"."subjects" LEFT JOIN (SELECT "public"."questions"."subjectId", COUNT(*) AS "_aggr_count_questions" FROM "public"."questions" WHERE "public"."questions"."deletedAt" IS NULL GROUP BY "public"."questions"."subjectId") AS "aggr_selection_0_Question" ON ("public"."subjects"."id" = "aggr_selection_0_Question"."subjectId") WHERE ("public"."subjects"."deletedAt" IS NULL AND "public"."subjects"."focusId" IN ($1)) ORDER BY "public"."subjects"."createdAt" ASC OFFSET $2
+prisma:query SELECT "public"."foci"."id", "public"."foci"."userId", "public"."foci"."name", "public"."foci"."description", "public"."foci"."color", "public"."foci"."createdAt", "public"."foci"."updatedAt", "public"."foci"."deletedAt" FROM "public"."foci" WHERE ("public"."foci"."id" = $1 AND "public"."foci"."userId" = $2 AND "public"."foci"."deletedAt" IS NULL) LIMIT $3 OFFSET $4
+prisma:query SELECT "public"."subjects"."id", "public"."subjects"."focusId", "public"."subjects"."name", "public"."subjects"."description", "public"."subjects"."createdAt", "public"."subjects"."updatedAt", "public"."subjects"."deletedAt", COALESCE("aggr_selection_0_Question"."_aggr_count_questions", 0) AS "_aggr_count_questions" FROM "public"."subjects" LEFT JOIN (SELECT "public"."questions"."subjectId", COUNT(*) AS "_aggr_count_questions" FROM "public"."questions" WHERE "public"."questions"."deletedAt" IS NULL GROUP BY "public"."questions"."subjectId") AS "aggr_selection_0_Question" ON ("public"."subjects"."id" = "aggr_selection_0_Question"."subjectId") WHERE ("public"."subjects"."focusId" = $1 AND "public"."subjects"."deletedAt" IS NULL) ORDER BY "public"."subjects"."createdAt" ASC OFFSET $2
+prisma:query SELECT "public"."users"."id", "public"."users"."email", "public"."users"."passwordHash", "public"."users"."name", "public"."users"."timezone", "public"."users"."createdAt", "public"."users"."updatedAt" FROM "public"."users" WHERE ("public"."users"."id" = $1 AND 1=1) LIMIT $2 OFFSET $3
+prisma:query SELECT "public"."users"."id", "public"."users"."email", "public"."users"."passwordHash", "public"."users"."name", "public"."users"."timezone", "public"."users"."createdAt", "public"."users"."updatedAt" FROM "public"."users" WHERE ("public"."users"."id" = $1 AND 1=1) LIMIT $2 OFFSET $3
+prisma:query SELECT "public"."foci"."id", "public"."foci"."userId", "public"."foci"."name", "public"."foci"."description", "public"."foci"."color", "public"."foci"."createdAt", "public"."foci"."updatedAt", "public"."foci"."deletedAt" FROM "public"."foci" WHERE ("public"."foci"."id" = $1 AND "public"."foci"."userId" = $2 AND "public"."foci"."deletedAt" IS NULL) LIMIT $3 OFFSET $4
+prisma:query SELECT "public"."foci"."id", "public"."foci"."userId", "public"."foci"."name", "public"."foci"."description", "public"."foci"."color", "public"."foci"."createdAt", "public"."foci"."updatedAt", "public"."foci"."deletedAt" FROM "public"."foci" WHERE ("public"."foci"."id" = $1 AND "public"."foci"."userId" = $2 AND "public"."foci"."deletedAt" IS NULL) LIMIT $3 OFFSET $4
+prisma:query SELECT "public"."subjects"."id", "public"."subjects"."focusId", COALESCE("aggr_selection_0_Question"."_aggr_count_questions", 0) AS "_aggr_count_questions" FROM "public"."subjects" LEFT JOIN (SELECT "public"."questions"."subjectId", COUNT(*) AS "_aggr_count_questions" FROM "public"."questions" WHERE "public"."questions"."deletedAt" IS NULL GROUP BY "public"."questions"."subjectId") AS "aggr_selection_0_Question" ON ("public"."subjects"."id" = "aggr_selection_0_Question"."subjectId") WHERE ("public"."subjects"."deletedAt" IS NULL AND "public"."subjects"."focusId" IN ($1)) ORDER BY "public"."subjects"."createdAt" ASC OFFSET $2
+prisma:query SELECT "public"."content_sync_states"."userId", "public"."content_sync_states"."lastSequence" FROM "public"."content_sync_states" WHERE ("public"."content_sync_states"."userId" = $1 AND 1=1) LIMIT $2 OFFSET $3
+prisma:error 
+Invalid `this.db.contentSyncState.findUnique()` invocation in
+C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\apps\backend\src\repositories\contentSyncRepository.ts:23:50
+
+  20 constructor(private readonly db: PrismaClient = prisma) {}
+  21 
+  22 async getLastSequence(userId: string): Promise<bigint> {
+→ 23   const state = await this.db.contentSyncState.findUnique(
+The table `public.content_sync_states` does not exist in the current database.
+💥 Erro interno não tratado: PrismaClientKnownRequestError: 
+Invalid `this.db.contentSyncState.findUnique()` invocation in
+C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\apps\backend\src\repositories\contentSyncRepository.ts:23:50
+
+  20 constructor(private readonly db: PrismaClient = prisma) {}
+  21 
+  22 async getLastSequence(userId: string): Promise<bigint> {
+→ 23   const state = await this.db.contentSyncState.findUnique(
+The table `public.content_sync_states` does not exist in the current database.
+    at ei.handleRequestError (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\node_modules\@prisma\client\src\runtime\RequestHandler.ts:228:13)
+    at ei.handleAndLogRequestError (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\node_modules\@prisma\client\src\runtime\RequestHandler.ts:174:12)
+    at ei.request (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\node_modules\@prisma\client\src\runtime\RequestHandler.ts:143:12)
+    at async a (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\node_modules\@prisma\client\src\runtime\getPrismaClient.ts:833:24)
+    at async PrismaContentSyncRepository.getLastSequence (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\apps\backend\src\repositories\contentSyncRepository.ts:23:19)
+    at async ContentSyncService.pull (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\apps\backend\src\services\contentSyncService.ts:88:17)
+    at async pull (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\apps\backend\src\controllers\contentSyncController.ts:23:20) {
+  code: 'P2021',
+  meta: {
+    modelName: 'ContentSyncState',
+    table: 'public.content_sync_states'
+  },
+  clientVersion: '6.19.3'
+}
+prisma:query SELECT "public"."subjects"."id", "public"."subjects"."focusId", "public"."subjects"."name", "public"."subjects"."description", "public"."subjects"."createdAt", "public"."subjects"."updatedAt", "public"."subjects"."deletedAt", COALESCE("aggr_selection_0_Question"."_aggr_count_questions", 0) AS "_aggr_count_questions" FROM "public"."subjects" LEFT JOIN (SELECT "public"."questions"."subjectId", COUNT(*) AS "_aggr_count_questions" FROM "public"."questions" WHERE "public"."questions"."deletedAt" IS NULL GROUP BY "public"."questions"."subjectId") AS "aggr_selection_0_Question" ON ("public"."subjects"."id" = "aggr_selection_0_Question"."subjectId") WHERE ("public"."subjects"."focusId" = $1 AND "public"."subjects"."deletedAt" IS NULL) ORDER BY "public"."subjects"."createdAt" ASC OFFSET $2
+prisma:query SELECT "public"."foci"."id", "public"."foci"."userId", "public"."foci"."name", "public"."foci"."description", "public"."foci"."color", "public"."foci"."createdAt", "public"."foci"."updatedAt", "public"."foci"."deletedAt" FROM "public"."foci" WHERE ("public"."foci"."id" = $1 AND "public"."foci"."userId" = $2 AND "public"."foci"."deletedAt" IS NULL) LIMIT $3 OFFSET $4
+prisma:query SELECT "public"."subjects"."id", "public"."subjects"."focusId", COALESCE("aggr_selection_0_Question"."_aggr_count_questions", 0) AS "_aggr_count_questions" FROM "public"."subjects" LEFT JOIN (SELECT "public"."questions"."subjectId", COUNT(*) AS "_aggr_count_questions" FROM "public"."questions" WHERE "public"."questions"."deletedAt" IS NULL GROUP BY "public"."questions"."subjectId") AS "aggr_selection_0_Question" ON ("public"."subjects"."id" = "aggr_selection_0_Question"."subjectId") WHERE ("public"."subjects"."deletedAt" IS NULL AND "public"."subjects"."focusId" IN ($1)) ORDER BY "public"."subjects"."createdAt" ASC OFFSET $2
+prisma:query SELECT "public"."foci"."id", "public"."foci"."userId", "public"."foci"."name", "public"."foci"."description", "public"."foci"."color", "public"."foci"."createdAt", "public"."foci"."updatedAt", "public"."foci"."deletedAt" FROM "public"."foci" WHERE ("public"."foci"."id" = $1 AND "public"."foci"."userId" = $2 AND "public"."foci"."deletedAt" IS NULL) LIMIT $3 OFFSET $4
+prisma:query SELECT "public"."subjects"."id", "public"."subjects"."focusId", "public"."subjects"."name", "public"."subjects"."description", "public"."subjects"."createdAt", "public"."subjects"."updatedAt", "public"."subjects"."deletedAt", COALESCE("aggr_selection_0_Question"."_aggr_count_questions", 0) AS "_aggr_count_questions" FROM "public"."subjects" LEFT JOIN (SELECT "public"."questions"."subjectId", COUNT(*) AS "_aggr_count_questions" FROM "public"."questions" WHERE "public"."questions"."deletedAt" IS NULL GROUP BY "public"."questions"."subjectId") AS "aggr_selection_0_Question" ON ("public"."subjects"."id" = "aggr_selection_0_Question"."subjectId") WHERE ("public"."subjects"."focusId" = $1 AND "public"."subjects"."deletedAt" IS NULL) ORDER BY "public"."subjects"."createdAt" ASC OFFSET $2
+prisma:query SELECT "public"."content_sync_states"."userId", "public"."content_sync_states"."lastSequence" FROM "public"."content_sync_states" WHERE ("public"."content_sync_states"."userId" = $1 AND 1=1) LIMIT $2 OFFSET $3
+prisma:error 
+Invalid `this.db.contentSyncState.findUnique()` invocation in
+C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\apps\backend\src\repositories\contentSyncRepository.ts:23:50
+
+  20 constructor(private readonly db: PrismaClient = prisma) {}
+  21 
+  22 async getLastSequence(userId: string): Promise<bigint> {
+→ 23   const state = await this.db.contentSyncState.findUnique(
+The table `public.content_sync_states` does not exist in the current database.
+💥 Erro interno não tratado: PrismaClientKnownRequestError: 
+Invalid `this.db.contentSyncState.findUnique()` invocation in
+C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\apps\backend\src\repositories\contentSyncRepository.ts:23:50
+
+  20 constructor(private readonly db: PrismaClient = prisma) {}
+  21 
+  22 async getLastSequence(userId: string): Promise<bigint> {
+→ 23   const state = await this.db.contentSyncState.findUnique(
+The table `public.content_sync_states` does not exist in the current database.
+    at ei.handleRequestError (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\node_modules\@prisma\client\src\runtime\RequestHandler.ts:228:13)
+    at ei.handleAndLogRequestError (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\node_modules\@prisma\client\src\runtime\RequestHandler.ts:174:12)
+    at ei.request (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\node_modules\@prisma\client\src\runtime\RequestHandler.ts:143:12)
+    at async a (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\node_modules\@prisma\client\src\runtime\getPrismaClient.ts:833:24)
+    at async PrismaContentSyncRepository.getLastSequence (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\apps\backend\src\repositories\contentSyncRepository.ts:23:19)
+    at async ContentSyncService.pull (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\apps\backend\src\services\contentSyncService.ts:88:17)
+    at async pull (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\apps\backend\src\controllers\contentSyncController.ts:23:20) {
+  code: 'P2021',
+  meta: {
+    modelName: 'ContentSyncState',
+    table: 'public.content_sync_states'
+  },
+  clientVersion: '6.19.3'
+}
+prisma:query SELECT 1
+prisma:query SELECT "public"."users"."id", "public"."users"."email", "public"."users"."passwordHash", "public"."users"."name", "public"."users"."timezone", "public"."users"."createdAt", "public"."users"."updatedAt" FROM "public"."users" WHERE ("public"."users"."email" = $1 AND 1=1) LIMIT $2 OFFSET $3
+prisma:query SELECT "public"."foci"."id", "public"."foci"."userId", "public"."foci"."name", "public"."foci"."description", "public"."foci"."color", "public"."foci"."createdAt", "public"."foci"."updatedAt", "public"."foci"."deletedAt" FROM "public"."foci" WHERE ("public"."foci"."userId" = $1 AND "public"."foci"."deletedAt" IS NULL) ORDER BY "public"."foci"."createdAt" DESC OFFSET $2
+prisma:query SELECT "public"."subjects"."id", "public"."subjects"."focusId", COALESCE("aggr_selection_0_Question"."_aggr_count_questions", 0) AS "_aggr_count_questions" FROM "public"."subjects" LEFT JOIN (SELECT "public"."questions"."subjectId", COUNT(*) AS "_aggr_count_questions" FROM "public"."questions" WHERE "public"."questions"."deletedAt" IS NULL GROUP BY "public"."questions"."subjectId") AS "aggr_selection_0_Question" ON ("public"."subjects"."id" = "aggr_selection_0_Question"."subjectId") WHERE ("public"."subjects"."deletedAt" IS NULL AND "public"."subjects"."focusId" IN ($1)) OFFSET $2
+prisma:query SELECT "public"."foci"."id", "public"."foci"."userId", "public"."foci"."name", "public"."foci"."description", "public"."foci"."color", "public"."foci"."createdAt", "public"."foci"."updatedAt", "public"."foci"."deletedAt" FROM "public"."foci" WHERE ("public"."foci"."userId" = $1 AND "public"."foci"."deletedAt" IS NULL) ORDER BY "public"."foci"."createdAt" DESC OFFSET $2
+prisma:query SELECT "public"."subjects"."id", "public"."subjects"."focusId", COALESCE("aggr_selection_0_Question"."_aggr_count_questions", 0) AS "_aggr_count_questions" FROM "public"."subjects" LEFT JOIN (SELECT "public"."questions"."subjectId", COUNT(*) AS "_aggr_count_questions" FROM "public"."questions" WHERE "public"."questions"."deletedAt" IS NULL GROUP BY "public"."questions"."subjectId") AS "aggr_selection_0_Question" ON ("public"."subjects"."id" = "aggr_selection_0_Question"."subjectId") WHERE ("public"."subjects"."deletedAt" IS NULL AND "public"."subjects"."focusId" IN ($1)) OFFSET $2
+prisma:query SELECT "public"."content_sync_states"."userId", "public"."content_sync_states"."lastSequence" FROM "public"."content_sync_states" WHERE ("public"."content_sync_states"."userId" = $1 AND 1=1) LIMIT $2 OFFSET $3
+prisma:error 
+Invalid `this.db.contentSyncState.findUnique()` invocation in
+C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\apps\backend\src\repositories\contentSyncRepository.ts:23:50
+
+  20 constructor(private readonly db: PrismaClient = prisma) {}
+  21 
+  22 async getLastSequence(userId: string): Promise<bigint> {
+→ 23   const state = await this.db.contentSyncState.findUnique(
+The table `public.content_sync_states` does not exist in the current database.
+💥 Erro interno não tratado: PrismaClientKnownRequestError: 
+Invalid `this.db.contentSyncState.findUnique()` invocation in
+C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\apps\backend\src\repositories\contentSyncRepository.ts:23:50
+
+  20 constructor(private readonly db: PrismaClient = prisma) {}
+  21 
+  22 async getLastSequence(userId: string): Promise<bigint> {
+→ 23   const state = await this.db.contentSyncState.findUnique(
+The table `public.content_sync_states` does not exist in the current database.
+    at ei.handleRequestError (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\node_modules\@prisma\client\src\runtime\RequestHandler.ts:228:13)
+    at ei.handleAndLogRequestError (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\node_modules\@prisma\client\src\runtime\RequestHandler.ts:174:12)
+    at ei.request (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\node_modules\@prisma\client\src\runtime\RequestHandler.ts:143:12)
+    at async a (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\node_modules\@prisma\client\src\runtime\getPrismaClient.ts:833:24)
+    at async PrismaContentSyncRepository.getLastSequence (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\apps\backend\src\repositories\contentSyncRepository.ts:23:19)
+    at async ContentSyncService.pull (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\apps\backend\src\services\contentSyncService.ts:88:17)
+    at async pull (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\apps\backend\src\controllers\contentSyncController.ts:23:20) {
+  code: 'P2021',
+  meta: {
+    modelName: 'ContentSyncState',
+    table: 'public.content_sync_states'
+  },
+  clientVersion: '6.19.3'
+}
+prisma:query SELECT "public"."content_sync_states"."userId", "public"."content_sync_states"."lastSequence" FROM "public"."content_sync_states" WHERE ("public"."content_sync_states"."userId" = $1 AND 1=1) LIMIT $2 OFFSET $3
+prisma:error 
+Invalid `this.db.contentSyncState.findUnique()` invocation in
+C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\apps\backend\src\repositories\contentSyncRepository.ts:23:50
+
+  20 constructor(private readonly db: PrismaClient = prisma) {}
+  21 
+  22 async getLastSequence(userId: string): Promise<bigint> {
+→ 23   const state = await this.db.contentSyncState.findUnique(
+The table `public.content_sync_states` does not exist in the current database.
+💥 Erro interno não tratado: PrismaClientKnownRequestError: 
+Invalid `this.db.contentSyncState.findUnique()` invocation in
+C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\apps\backend\src\repositories\contentSyncRepository.ts:23:50
+
+  20 constructor(private readonly db: PrismaClient = prisma) {}
+  21 
+  22 async getLastSequence(userId: string): Promise<bigint> {
+→ 23   const state = await this.db.contentSyncState.findUnique(
+The table `public.content_sync_states` does not exist in the current database.
+    at ei.handleRequestError (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\node_modules\@prisma\client\src\runtime\RequestHandler.ts:228:13)
+    at ei.handleAndLogRequestError (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\node_modules\@prisma\client\src\runtime\RequestHandler.ts:174:12)
+    at ei.request (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\node_modules\@prisma\client\src\runtime\RequestHandler.ts:143:12)
+    at async a (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\node_modules\@prisma\client\src\runtime\getPrismaClient.ts:833:24)
+    at async PrismaContentSyncRepository.getLastSequence (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\apps\backend\src\repositories\contentSyncRepository.ts:23:19)
+    at async ContentSyncService.pull (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\apps\backend\src\services\contentSyncService.ts:88:17)
+    at async pull (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\apps\backend\src\controllers\contentSyncController.ts:23:20) {
+  code: 'P2021',
+  meta: {
+    modelName: 'ContentSyncState',
+    table: 'public.content_sync_states'
+  },
+  clientVersion: '6.19.3'
+}
+prisma:query SELECT "public"."content_sync_states"."userId", "public"."content_sync_states"."lastSequence" FROM "public"."content_sync_states" WHERE ("public"."content_sync_states"."userId" = $1 AND 1=1) LIMIT $2 OFFSET $3
+prisma:error 
+Invalid `this.db.contentSyncState.findUnique()` invocation in
+C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\apps\backend\src\repositories\contentSyncRepository.ts:23:50
+
+  20 constructor(private readonly db: PrismaClient = prisma) {}
+  21 
+  22 async getLastSequence(userId: string): Promise<bigint> {
+→ 23   const state = await this.db.contentSyncState.findUnique(
+The table `public.content_sync_states` does not exist in the current database.
+💥 Erro interno não tratado: PrismaClientKnownRequestError: 
+Invalid `this.db.contentSyncState.findUnique()` invocation in
+C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\apps\backend\src\repositories\contentSyncRepository.ts:23:50
+
+  20 constructor(private readonly db: PrismaClient = prisma) {}
+  21 
+  22 async getLastSequence(userId: string): Promise<bigint> {
+→ 23   const state = await this.db.contentSyncState.findUnique(
+The table `public.content_sync_states` does not exist in the current database.
+    at ei.handleRequestError (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\node_modules\@prisma\client\src\runtime\RequestHandler.ts:228:13)
+    at ei.handleAndLogRequestError (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\node_modules\@prisma\client\src\runtime\RequestHandler.ts:174:12)
+    at ei.request (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\node_modules\@prisma\client\src\runtime\RequestHandler.ts:143:12)
+    at async a (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\node_modules\@prisma\client\src\runtime\getPrismaClient.ts:833:24)
+    at async PrismaContentSyncRepository.getLastSequence (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\apps\backend\src\repositories\contentSyncRepository.ts:23:19)
+    at async ContentSyncService.pull (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\apps\backend\src\services\contentSyncService.ts:88:17)
+    at async pull (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\apps\backend\src\controllers\contentSyncController.ts:23:20) {
+  code: 'P2021',
+  meta: {
+    modelName: 'ContentSyncState',
+    table: 'public.content_sync_states'
+  },
+  clientVersion: '6.19.3'
+}
+prisma:query SELECT "public"."content_sync_states"."userId", "public"."content_sync_states"."lastSequence" FROM "public"."content_sync_states" WHERE ("public"."content_sync_states"."userId" = $1 AND 1=1) LIMIT $2 OFFSET $3
+prisma:error 
+Invalid `this.db.contentSyncState.findUnique()` invocation in
+C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\apps\backend\src\repositories\contentSyncRepository.ts:23:50
+
+  20 constructor(private readonly db: PrismaClient = prisma) {}
+  21 
+  22 async getLastSequence(userId: string): Promise<bigint> {
+→ 23   const state = await this.db.contentSyncState.findUnique(
+The table `public.content_sync_states` does not exist in the current database.
+💥 Erro interno não tratado: PrismaClientKnownRequestError: 
+Invalid `this.db.contentSyncState.findUnique()` invocation in
+C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\apps\backend\src\repositories\contentSyncRepository.ts:23:50
+
+  20 constructor(private readonly db: PrismaClient = prisma) {}
+  21 
+  22 async getLastSequence(userId: string): Promise<bigint> {
+→ 23   const state = await this.db.contentSyncState.findUnique(
+The table `public.content_sync_states` does not exist in the current database.
+    at ei.handleRequestError (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\node_modules\@prisma\client\src\runtime\RequestHandler.ts:228:13)
+    at ei.handleAndLogRequestError (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\node_modules\@prisma\client\src\runtime\RequestHandler.ts:174:12)
+    at ei.request (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\node_modules\@prisma\client\src\runtime\RequestHandler.ts:143:12)
+    at async a (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\node_modules\@prisma\client\src\runtime\getPrismaClient.ts:833:24)
+    at async PrismaContentSyncRepository.getLastSequence (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\apps\backend\src\repositories\contentSyncRepository.ts:23:19)
+    at async ContentSyncService.pull (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\apps\backend\src\services\contentSyncService.ts:88:17)
+    at async pull (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\apps\backend\src\controllers\contentSyncController.ts:23:20) {
+  code: 'P2021',
+  meta: {
+    modelName: 'ContentSyncState',
+    table: 'public.content_sync_states'
+  },
+  clientVersion: '6.19.3'
+}
+prisma:query SELECT "public"."content_sync_states"."userId", "public"."content_sync_states"."lastSequence" FROM "public"."content_sync_states" WHERE ("public"."content_sync_states"."userId" = $1 AND 1=1) LIMIT $2 OFFSET $3
+prisma:error 
+Invalid `this.db.contentSyncState.findUnique()` invocation in
+C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\apps\backend\src\repositories\contentSyncRepository.ts:23:50
+
+  20 constructor(private readonly db: PrismaClient = prisma) {}
+  21 
+  22 async getLastSequence(userId: string): Promise<bigint> {
+→ 23   const state = await this.db.contentSyncState.findUnique(
+The table `public.content_sync_states` does not exist in the current database.
+💥 Erro interno não tratado: PrismaClientKnownRequestError: 
+Invalid `this.db.contentSyncState.findUnique()` invocation in
+C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\apps\backend\src\repositories\contentSyncRepository.ts:23:50
+
+  20 constructor(private readonly db: PrismaClient = prisma) {}
+  21 
+  22 async getLastSequence(userId: string): Promise<bigint> {
+→ 23   const state = await this.db.contentSyncState.findUnique(
+The table `public.content_sync_states` does not exist in the current database.
+    at ei.handleRequestError (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\node_modules\@prisma\client\src\runtime\RequestHandler.ts:228:13)
+    at ei.handleAndLogRequestError (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\node_modules\@prisma\client\src\runtime\RequestHandler.ts:174:12)
+    at ei.request (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\node_modules\@prisma\client\src\runtime\RequestHandler.ts:143:12)
+    at async a (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\node_modules\@prisma\client\src\runtime\getPrismaClient.ts:833:24)
+    at async PrismaContentSyncRepository.getLastSequence (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\apps\backend\src\repositories\contentSyncRepository.ts:23:19)
+    at async ContentSyncService.pull (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\apps\backend\src\services\contentSyncService.ts:88:17)
+    at async pull (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\apps\backend\src\controllers\contentSyncController.ts:23:20) {
+  code: 'P2021',
+  meta: {
+    modelName: 'ContentSyncState',
+    table: 'public.content_sync_states'
+  },
+  clientVersion: '6.19.3'
+}
+prisma:query SELECT "public"."content_sync_states"."userId", "public"."content_sync_states"."lastSequence" FROM "public"."content_sync_states" WHERE ("public"."content_sync_states"."userId" = $1 AND 1=1) LIMIT $2 OFFSET $3
+prisma:error 
+Invalid `this.db.contentSyncState.findUnique()` invocation in
+C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\apps\backend\src\repositories\contentSyncRepository.ts:23:50
+
+  20 constructor(private readonly db: PrismaClient = prisma) {}
+  21 
+  22 async getLastSequence(userId: string): Promise<bigint> {
+→ 23   const state = await this.db.contentSyncState.findUnique(
+The table `public.content_sync_states` does not exist in the current database.
+💥 Erro interno não tratado: PrismaClientKnownRequestError: 
+Invalid `this.db.contentSyncState.findUnique()` invocation in
+C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\apps\backend\src\repositories\contentSyncRepository.ts:23:50
+
+  20 constructor(private readonly db: PrismaClient = prisma) {}
+  21 
+  22 async getLastSequence(userId: string): Promise<bigint> {
+→ 23   const state = await this.db.contentSyncState.findUnique(
+The table `public.content_sync_states` does not exist in the current database.
+    at ei.handleRequestError (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\node_modules\@prisma\client\src\runtime\RequestHandler.ts:228:13)
+    at ei.handleAndLogRequestError (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\node_modules\@prisma\client\src\runtime\RequestHandler.ts:174:12)
+    at ei.request (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\node_modules\@prisma\client\src\runtime\RequestHandler.ts:143:12)
+    at async a (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\node_modules\@prisma\client\src\runtime\getPrismaClient.ts:833:24)
+    at async PrismaContentSyncRepository.getLastSequence (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\apps\backend\src\repositories\contentSyncRepository.ts:23:19)
+    at async ContentSyncService.pull (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\apps\backend\src\services\contentSyncService.ts:88:17)
+    at async pull (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\apps\backend\src\controllers\contentSyncController.ts:23:20) {
+  code: 'P2021',
+  meta: {
+    modelName: 'ContentSyncState',
+    table: 'public.content_sync_states'
+  },
+  clientVersion: '6.19.3'
+}
+prisma:query SELECT "public"."content_sync_states"."userId", "public"."content_sync_states"."lastSequence" FROM "public"."content_sync_states" WHERE ("public"."content_sync_states"."userId" = $1 AND 1=1) LIMIT $2 OFFSET $3
+prisma:error 
+Invalid `this.db.contentSyncState.findUnique()` invocation in
+C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\apps\backend\src\repositories\contentSyncRepository.ts:23:50
+
+  20 constructor(private readonly db: PrismaClient = prisma) {}
+  21 
+  22 async getLastSequence(userId: string): Promise<bigint> {
+→ 23   const state = await this.db.contentSyncState.findUnique(
+The table `public.content_sync_states` does not exist in the current database.
+💥 Erro interno não tratado: PrismaClientKnownRequestError: 
+Invalid `this.db.contentSyncState.findUnique()` invocation in
+C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\apps\backend\src\repositories\contentSyncRepository.ts:23:50
+
+  20 constructor(private readonly db: PrismaClient = prisma) {}
+  21 
+  22 async getLastSequence(userId: string): Promise<bigint> {
+→ 23   const state = await this.db.contentSyncState.findUnique(
+The table `public.content_sync_states` does not exist in the current database.
+    at ei.handleRequestError (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\node_modules\@prisma\client\src\runtime\RequestHandler.ts:228:13)
+    at ei.handleAndLogRequestError (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\node_modules\@prisma\client\src\runtime\RequestHandler.ts:174:12)
+    at ei.request (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\node_modules\@prisma\client\src\runtime\RequestHandler.ts:143:12)
+    at async a (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\node_modules\@prisma\client\src\runtime\getPrismaClient.ts:833:24)
+    at async PrismaContentSyncRepository.getLastSequence (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\apps\backend\src\repositories\contentSyncRepository.ts:23:19)
+    at async ContentSyncService.pull (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\apps\backend\src\services\contentSyncService.ts:88:17)
+    at async pull (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\apps\backend\src\controllers\contentSyncController.ts:23:20) {
+  code: 'P2021',
+  meta: {
+    modelName: 'ContentSyncState',
+    table: 'public.content_sync_states'
+  },
+  clientVersion: '6.19.3'
+}
+prisma:query SELECT "public"."content_sync_states"."userId", "public"."content_sync_states"."lastSequence" FROM "public"."content_sync_states" WHERE ("public"."content_sync_states"."userId" = $1 AND 1=1) LIMIT $2 OFFSET $3
+prisma:error 
+Invalid `this.db.contentSyncState.findUnique()` invocation in
+C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\apps\backend\src\repositories\contentSyncRepository.ts:23:50
+
+  20 constructor(private readonly db: PrismaClient = prisma) {}
+  21 
+  22 async getLastSequence(userId: string): Promise<bigint> {
+→ 23   const state = await this.db.contentSyncState.findUnique(
+The table `public.content_sync_states` does not exist in the current database.
+💥 Erro interno não tratado: PrismaClientKnownRequestError: 
+Invalid `this.db.contentSyncState.findUnique()` invocation in
+C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\apps\backend\src\repositories\contentSyncRepository.ts:23:50
+
+  20 constructor(private readonly db: PrismaClient = prisma) {}
+  21 
+  22 async getLastSequence(userId: string): Promise<bigint> {
+→ 23   const state = await this.db.contentSyncState.findUnique(
+The table `public.content_sync_states` does not exist in the current database.
+    at ei.handleRequestError (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\node_modules\@prisma\client\src\runtime\RequestHandler.ts:228:13)
+    at ei.handleAndLogRequestError (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\node_modules\@prisma\client\src\runtime\RequestHandler.ts:174:12)
+    at ei.request (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\node_modules\@prisma\client\src\runtime\RequestHandler.ts:143:12)
+    at async a (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\node_modules\@prisma\client\src\runtime\getPrismaClient.ts:833:24)
+    at async PrismaContentSyncRepository.getLastSequence (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\apps\backend\src\repositories\contentSyncRepository.ts:23:19)
+    at async ContentSyncService.pull (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\apps\backend\src\services\contentSyncService.ts:88:17)
+    at async pull (C:\Users\thera\OneDrive\Documentos\GitHub e Projetos\Antigravity Projects\Bokken!\apps\backend\src\controllers\contentSyncController.ts:23:20) {
+  code: 'P2021',
+  meta: {
+    modelName: 'ContentSyncState',
+    table: 'public.content_sync_states'
+  },
+  clientVersion: '6.19.3'
+}
+prisma:query SELECT 1
+prisma:query SELECT "public"."foci"."id", "public"."foci"."userId", "public"."foci"."name", "public"."foci"."description", "public"."foci"."color", "public"."foci"."createdAt", "public"."foci"."updatedAt", "public"."foci"."deletedAt" FROM "public"."foci" WHERE ("public"."foci"."userId" = $1 AND "public"."foci"."deletedAt" IS NULL) ORDER BY "public"."foci"."createdAt" DESC OFFSET $2
+prisma:query SELECT "public"."subjects"."id", "public"."subjects"."focusId", COALESCE("aggr_selection_0_Question"."_aggr_count_questions", 0) AS "_aggr_count_questions" FROM "public"."subjects" LEFT JOIN (SELECT "public"."questions"."subjectId", COUNT(*) AS "_aggr_count_questions" FROM "public"."questions" WHERE "public"."questions"."deletedAt" IS NULL GROUP BY "public"."questions"."subjectId") AS "aggr_selection_0_Question" ON ("public"."subjects"."id" = "aggr_selection_0_Question"."subjectId") WHERE ("public"."subjects"."deletedAt" IS NULL AND "public"."subjects"."focusId" IN ($1)) OFFSET $2
+prisma:query SELECT "public"."foci"."id", "public"."foci"."userId", "public"."foci"."name", "public"."foci"."description", "public"."foci"."color", "public"."foci"."createdAt", "public"."foci"."updatedAt", "public"."foci"."deletedAt" FROM "public"."foci" WHERE ("public"."foci"."userId" = $1 AND "public"."foci"."deletedAt" IS NULL) ORDER BY "public"."foci"."createdAt" DESC OFFSET $2
+prisma:query SELECT 1
+prisma:query SELECT "public"."subjects"."id", "public"."subjects"."focusId", COALESCE("aggr_selection_0_Question"."_aggr_count_questions", 0) AS "_aggr_count_questions" FROM "public"."subjects" LEFT JOIN (SELECT "public"."questions"."subjectId", COUNT(*) AS "_aggr_count_questions" FROM "public"."questions" WHERE "public"."questions"."deletedAt" IS NULL GROUP BY "public"."questions"."subjectId") AS "aggr_selection_0_Question" ON ("public"."subjects"."id" = "aggr_selection_0_Question"."subjectId") WHERE ("public"."subjects"."deletedAt" IS NULL AND "public"."subjects"."focusId" IN ($1)) OFFSET $2
+prisma:query SELECT "public"."foci"."id", "public"."foci"."userId", "public"."foci"."name", "public"."foci"."description", "public"."foci"."color", "public"."foci"."createdAt", "public"."foci"."updatedAt", "public"."foci"."deletedAt" FROM "public"."foci" WHERE ("public"."foci"."id" = $1 AND "public"."foci"."userId" = $2 AND "public"."foci"."deletedAt" IS NULL) LIMIT $3 OFFSET $4
+prisma:query SELECT "public"."subjects"."id", "public"."subjects"."focusId", "public"."subjects"."name", "public"."subjects"."description", "public"."subjects"."createdAt", "public"."subjects"."updatedAt", "public"."subjects"."deletedAt", COALESCE("aggr_selection_0_Question"."_aggr_count_questions", 0) AS "_aggr_count_questions" FROM "public"."subjects" LEFT JOIN (SELECT "public"."questions"."subjectId", COUNT(*) AS "_aggr_count_questions" FROM "public"."questions" WHERE "public"."questions"."deletedAt" IS NULL GROUP BY "public"."questions"."subjectId") AS "aggr_selection_0_Question" ON ("public"."subjects"."id" = "aggr_selection_0_Question"."subjectId") WHERE ("public"."subjects"."focusId" = $1 AND "public"."subjects"."deletedAt" IS NULL) ORDER BY "public"."subjects"."createdAt" ASC OFFSET $2
+prisma:query SELECT "public"."foci"."id", "public"."foci"."userId", "public"."foci"."name", "public"."foci"."description", "public"."foci"."color", "public"."foci"."createdAt", "public"."foci"."updatedAt", "public"."foci"."deletedAt" FROM "public"."foci" WHERE ("public"."foci"."id" = $1 AND "public"."foci"."userId" = $2 AND "public"."foci"."deletedAt" IS NULL) LIMIT $3 OFFSET $4
+prisma:query SELECT "public"."subjects"."id", "public"."subjects"."focusId", "public"."subjects"."name", "public"."subjects"."description", "public"."subjects"."createdAt", "public"."subjects"."updatedAt", "public"."subjects"."deletedAt", COALESCE("aggr_selection_0_Question"."_aggr_count_questions", 0) AS "_aggr_count_questions" FROM "public"."subjects" LEFT JOIN (SELECT "public"."questions"."subjectId", COUNT(*) AS "_aggr_count_questions" FROM "public"."questions" WHERE "public"."questions"."deletedAt" IS NULL GROUP BY "public"."questions"."subjectId") AS "aggr_selection_0_Question" ON ("public"."subjects"."id" = "aggr_selection_0_Question"."subjectId") WHERE ("public"."subjects"."focusId" = $1 AND "public"."subjects"."deletedAt" IS NULL) ORDER BY "public"."subjects"."createdAt" ASC OFFSET $2
+prisma:query SELECT "public"."foci"."id", "public"."foci"."userId", "public"."foci"."name", "public"."foci"."description", "public"."foci"."color", "public"."foci"."createdAt", "public"."foci"."updatedAt", "public"."foci"."deletedAt" FROM "public"."foci" WHERE ("public"."foci"."userId" = $1 AND "public"."foci"."deletedAt" IS NULL) ORDER BY "public"."foci"."createdAt" DESC OFFSET $2
+prisma:query SELECT "public"."subjects"."id", "public"."subjects"."focusId", COALESCE("aggr_selection_0_Question"."_aggr_count_questions", 0) AS "_aggr_count_questions" FROM "public"."subjects" LEFT JOIN (SELECT "public"."questions"."subjectId", COUNT(*) AS "_aggr_count_questions" FROM "public"."questions" WHERE "public"."questions"."deletedAt" IS NULL GROUP BY "public"."questions"."subjectId") AS "aggr_selection_0_Question" ON ("public"."subjects"."id" = "aggr_selection_0_Question"."subjectId") WHERE ("public"."subjects"."deletedAt" IS NULL AND "public"."subjects"."focusId" IN ($1)) OFFSET $2
+prisma:query SELECT "public"."foci"."id", "public"."foci"."userId", "public"."foci"."name", "public"."foci"."description", "public"."foci"."color", "public"."foci"."createdAt", "public"."foci"."updatedAt", "public"."foci"."deletedAt" FROM "public"."foci" WHERE ("public"."foci"."userId" = $1 AND "public"."foci"."deletedAt" IS NULL) ORDER BY "public"."foci"."createdAt" DESC OFFSET $2
+prisma:query SELECT "public"."subjects"."id", "public"."subjects"."focusId", COALESCE("aggr_selection_0_Question"."_aggr_count_questions", 0) AS "_aggr_count_questions" FROM "public"."subjects" LEFT JOIN (SELECT "public"."questions"."subjectId", COUNT(*) AS "_aggr_count_questions" FROM "public"."questions" WHERE "public"."questions"."deletedAt" IS NULL GROUP BY "public"."questions"."subjectId") AS "aggr_selection_0_Question" ON ("public"."subjects"."id" = "aggr_selection_0_Question"."subjectId") WHERE ("public"."subjects"."deletedAt" IS NULL AND "public"."subjects"."focusId" IN ($1)) OFFSET $2
+prisma:query SELECT "public"."foci"."id", "public"."foci"."userId", "public"."foci"."name", "public"."foci"."description", "public"."foci"."color", "public"."foci"."createdAt", "public"."foci"."updatedAt", "public"."foci"."deletedAt" FROM "public"."foci" WHERE ("public"."foci"."id" = $1 AND "public"."foci"."userId" = $2 AND "public"."foci"."deletedAt" IS NULL) LIMIT $3 OFFSET $4
+prisma:query SELECT "public"."foci"."id", "public"."foci"."userId", "public"."foci"."name", "public"."foci"."description", "public"."foci"."color", "public"."foci"."createdAt", "public"."foci"."updatedAt", "public"."foci"."deletedAt" FROM "public"."foci" WHERE ("public"."foci"."id" = $1 AND "public"."foci"."userId" = $2 AND "public"."foci"."deletedAt" IS NULL) LIMIT $3 OFFSET $4
+prisma:query SELECT "public"."subjects"."id", "public"."subjects"."focusId", COALESCE("aggr_selection_0_Question"."_aggr_count_questions", 0) AS "_aggr_count_questions" FROM "public"."subjects" LEFT JOIN (SELECT "public"."questions"."subjectId", COUNT(*) AS "_aggr_count_questions" FROM "public"."questions" WHERE "public"."questions"."deletedAt" IS NULL GROUP BY "public"."questions"."subjectId") AS "aggr_selection_0_Question" ON ("public"."subjects"."id" = "aggr_selection_0_Question"."subjectId") WHERE ("public"."subjects"."deletedAt" IS NULL AND "public"."subjects"."focusId" IN ($1)) ORDER BY "public"."subjects"."createdAt" ASC OFFSET $2
+prisma:query SELECT "public"."subjects"."id", "public"."subjects"."focusId", "public"."subjects"."name", "public"."subjects"."description", "public"."subjects"."createdAt", "public"."subjects"."updatedAt", "public"."subjects"."deletedAt", COALESCE("aggr_selection_0_Question"."_aggr_count_questions", 0) AS "_aggr_count_questions" FROM "public"."subjects" LEFT JOIN (SELECT "public"."questions"."subjectId", COUNT(*) AS "_aggr_count_questions" FROM "public"."questions" WHERE "public"."questions"."deletedAt" IS NULL GROUP BY "public"."questions"."subjectId") AS "aggr_selection_0_Question" ON ("public"."subjects"."id" = "aggr_selection_0_Question"."subjectId") WHERE ("public"."subjects"."focusId" = $1 AND "public"."subjects"."deletedAt" IS NULL) ORDER BY "public"."subjects"."createdAt" ASC OFFSET $2
+prisma:query SELECT "public"."foci"."id", "public"."foci"."userId", "public"."foci"."name", "public"."foci"."description", "public"."foci"."color", "public"."foci"."createdAt", "public"."foci"."updatedAt", "public"."foci"."deletedAt" FROM "public"."foci" WHERE ("public"."foci"."id" = $1 AND "public"."foci"."userId" = $2 AND "public"."foci"."deletedAt" IS NULL) LIMIT $3 OFFSET $4
+prisma:query SELECT "public"."foci"."id", "public"."foci"."userId", "public"."foci"."name", "public"."foci"."description", "public"."foci"."color", "public"."foci"."createdAt", "public"."foci"."updatedAt", "public"."foci"."deletedAt" FROM "public"."foci" WHERE ("public"."foci"."id" = $1 AND "public"."foci"."userId" = $2 AND "public"."foci"."deletedAt" IS NULL) LIMIT $3 OFFSET $4
+prisma:query SELECT "public"."subjects"."id", "public"."subjects"."focusId", COALESCE("aggr_selection_0_Question"."_aggr_count_questions", 0) AS "_aggr_count_questions" FROM "public"."subjects" LEFT JOIN (SELECT "public"."questions"."subjectId", COUNT(*) AS "_aggr_count_questions" FROM "public"."questions" WHERE "public"."questions"."deletedAt" IS NULL GROUP BY "public"."questions"."subjectId") AS "aggr_selection_0_Question" ON ("public"."subjects"."id" = "aggr_selection_0_Question"."subjectId") WHERE ("public"."subjects"."deletedAt" IS NULL AND "public"."subjects"."focusId" IN ($1)) ORDER BY "public"."subjects"."createdAt" ASC OFFSET $2
+prisma:query SELECT "public"."subjects"."id", "public"."subjects"."focusId", "public"."subjects"."name", "public"."subjects"."description", "public"."subjects"."createdAt", "public"."subjects"."updatedAt", "public"."subjects"."deletedAt", COALESCE("aggr_selection_0_Question"."_aggr_count_questions", 0) AS "_aggr_count_questions" FROM "public"."subjects" LEFT JOIN (SELECT "public"."questions"."subjectId", COUNT(*) AS "_aggr_count_questions" FROM "public"."questions" WHERE "public"."questions"."deletedAt" IS NULL GROUP BY "public"."questions"."subjectId") AS "aggr_selection_0_Question" ON ("public"."subjects"."id" = "aggr_selection_0_Question"."subjectId") WHERE ("public"."subjects"."focusId" = $1 AND "public"."subjects"."deletedAt" IS NULL) ORDER BY "public"."subjects"."createdAt" ASC OFFSET $2
+prisma:query SELECT "public"."foci"."id", "public"."foci"."userId", "public"."foci"."name", "public"."foci"."description", "public"."foci"."color", "public"."foci"."createdAt", "public"."foci"."updatedAt", "public"."foci"."deletedAt" FROM "public"."foci" WHERE ("public"."foci"."userId" = $1 AND "public"."foci"."deletedAt" IS NULL) ORDER BY "public"."foci"."createdAt" DESC OFFSET $2
+prisma:query SELECT "public"."subjects"."id", "public"."subjects"."focusId", COALESCE("aggr_selection_0_Question"."_aggr_count_questions", 0) AS "_aggr_count_questions" FROM "public"."subjects" LEFT JOIN (SELECT "public"."questions"."subjectId", COUNT(*) AS "_aggr_count_questions" FROM "public"."questions" WHERE "public"."questions"."deletedAt" IS NULL GROUP BY "public"."questions"."subjectId") AS "aggr_selection_0_Question" ON ("public"."subjects"."id" = "aggr_selection_0_Question"."subjectId") WHERE ("public"."subjects"."deletedAt" IS NULL AND "public"."subjects"."focusId" IN ($1)) OFFSET $2
+prisma:query SELECT "public"."foci"."id", "public"."foci"."userId", "public"."foci"."name", "public"."foci"."description", "public"."foci"."color", "public"."foci"."createdAt", "public"."foci"."updatedAt", "public"."foci"."deletedAt" FROM "public"."foci" WHERE ("public"."foci"."userId" = $1 AND "public"."foci"."deletedAt" IS NULL) ORDER BY "public"."foci"."createdAt" DESC OFFSET $2
+prisma:query SELECT "public"."subjects"."id", "public"."subjects"."focusId", COALESCE("aggr_selection_0_Question"."_aggr_count_questions", 0) AS "_aggr_count_questions" FROM "public"."subjects" LEFT JOIN (SELECT "public"."questions"."subjectId", COUNT(*) AS "_aggr_count_questions" FROM "public"."questions" WHERE "public"."questions"."deletedAt" IS NULL GROUP BY "public"."questions"."subjectId") AS "aggr_selection_0_Question" ON ("public"."subjects"."id" = "aggr_selection_0_Question"."subjectId") WHERE ("public"."subjects"."deletedAt" IS NULL AND "public"."subjects"."focusId" IN ($1)) OFFSET $2

@@ -50,13 +50,15 @@ model User {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @default(now()) @updatedAt
 
-  foci               Focus[]
-  quizSessions       QuizSession[]
-  questionAttempts   QuestionAttempt[]
-  srsProgresses      QuestionSRSProgress[]
-  dailyStudyLogs     DailyStudyLog[]
-  contentSyncState   ContentSyncState?
-  contentSyncChanges ContentSyncChange[]
+  foci                  Focus[]
+  quizSessions          QuizSession[]
+  questionAttempts      QuestionAttempt[]
+  srsProgresses         QuestionSRSProgress[]
+  srsReviewEvents       SrsReviewEvent[]
+  dailyStudyLogs        DailyStudyLog[]
+  contentSyncState      ContentSyncState?
+  contentSyncChanges    ContentSyncChange[]
+  quizOperationReceipts QuizOperationReceipt[]
 
   @@map("users")
 }
@@ -112,6 +114,8 @@ model Question {
   attempts         QuestionAttempt[]
   sessionQuestions QuizSessionQuestion[]
   srsProgresses    QuestionSRSProgress[]
+  srsReviewEvents  SrsReviewEvent[]
+  revisions        QuestionRevision[]
 
   @@index([subjectId, deletedAt])
   @@index([subjectId, updatedAt])
@@ -135,10 +139,29 @@ model QuestionOption {
   @@map("question_options")
 }
 
+model QuestionRevision {
+  id           String                @id @default(uuid()) @db.Uuid
+  questionId   String                @db.Uuid
+  revision     Int
+  contentHash  String                @db.Char(64)
+  presentation Json                  @db.JsonB
+  correction   Json                  @db.JsonB
+  createdAt    DateTime              @default(now())
+  question     Question              @relation(fields: [questionId], references: [id], onDelete: Restrict)
+  progresses   QuestionSRSProgress[]
+  reviewEvents SrsReviewEvent[]
+
+  @@unique([questionId, revision])
+  @@unique([id, questionId])
+  @@index([questionId, createdAt])
+  @@map("question_revisions")
+}
+
 model QuestionSRSProgress {
   id                 String    @id @default(uuid()) @db.Uuid
   userId             String    @db.Uuid
   questionId         String    @db.Uuid
+  revisionId         String    @db.Uuid
   repetitions        Int       @default(0)
   consecutiveCorrect Int       @default(0)
   totalAttempts      Int       @default(0)
@@ -149,13 +172,39 @@ model QuestionSRSProgress {
   nextReviewAt       DateTime?
   updatedAt          DateTime  @updatedAt
 
-  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  question Question @relation(fields: [questionId], references: [id], onDelete: Restrict)
+  user     User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  question Question         @relation(fields: [questionId], references: [id], onDelete: Restrict)
+  revision QuestionRevision @relation(fields: [revisionId, questionId], references: [id, questionId], onDelete: Restrict)
 
-  @@unique([userId, questionId])
+  @@unique([userId, revisionId])
+  @@index([userId, questionId])
   @@index([userId, nextReviewAt])
   @@index([userId, priorityScore])
   @@map("question_srs_progress")
+}
+
+model SrsReviewEvent {
+  id             String   @id @db.Uuid
+  userId         String   @db.Uuid
+  questionId     String   @db.Uuid
+  revisionId     String   @db.Uuid
+  rating         String   @db.VarChar(8)
+  reviewedAt     DateTime
+  receivedAt     DateTime @default(now())
+  idempotencyKey String   @db.Uuid
+  payloadHash    String   @db.Char(64)
+  sequence       Int
+  result         Json     @db.JsonB
+
+  user     User             @relation(fields: [userId], references: [id], onDelete: Restrict)
+  question Question         @relation(fields: [questionId], references: [id], onDelete: Restrict)
+  revision QuestionRevision @relation(fields: [revisionId, questionId], references: [id, questionId], onDelete: Restrict)
+
+  @@unique([userId, idempotencyKey])
+  @@unique([userId, revisionId, sequence])
+  @@index([userId, revisionId, receivedAt])
+  @@index([userId, questionId, receivedAt])
+  @@map("srs_review_events")
 }
 
 model QuizSession {
@@ -171,9 +220,10 @@ model QuizSession {
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
 
-  user      User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
-  attempts  QuestionAttempt[]
-  questions QuizSessionQuestion[]
+  user              User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  attempts          QuestionAttempt[]
+  questions         QuizSessionQuestion[]
+  operationReceipts QuizOperationReceipt[]
 
   @@index([userId, startedAt])
   @@map("quiz_sessions")
@@ -231,6 +281,24 @@ model QuizSessionQuestion {
   @@unique([sessionId, questionId])
   @@index([sessionId, status, position])
   @@map("quiz_session_questions")
+}
+
+model QuizOperationReceipt {
+  id             String   @id @default(uuid()) @db.Uuid
+  userId         String   @db.Uuid
+  sessionId      String   @db.Uuid
+  idempotencyKey String   @db.Uuid
+  operation      String   @db.VarChar(32)
+  payloadHash    String   @db.Char(64)
+  result         Json     @db.JsonB
+  createdAt      DateTime @default(now())
+
+  user    User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  session QuizSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, idempotencyKey])
+  @@index([sessionId, createdAt])
+  @@map("quiz_operation_receipts")
 }
 
 model DailyStudyLog {

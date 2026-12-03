@@ -1,9 +1,18 @@
 import { IFocusRepository, PrismaFocusRepository, CreateFocusData, UpdateFocusData } from '../repositories/focusRepository.js';
 import { createFocusSchema, updateFocusSchema, FocusWithCount, Focus } from '@bokken/shared';
+import { PrismaClient } from '@prisma/client';
 import { AppError } from '../utils/errors.js';
 
 export class FocusService {
-  constructor(private focusRepository: IFocusRepository = new PrismaFocusRepository()) {}
+  private focusRepository: IFocusRepository;
+
+  constructor(repositoryOrDb: IFocusRepository | PrismaClient = new PrismaFocusRepository()) {
+    if ('findAllByUserId' in repositoryOrDb) {
+      this.focusRepository = repositoryOrDb;
+    } else {
+      this.focusRepository = new PrismaFocusRepository(repositoryOrDb);
+    }
+  }
 
   async listFoci(userId: string): Promise<FocusWithCount[]> {
     return this.focusRepository.findAllByUserId(userId);

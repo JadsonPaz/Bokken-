@@ -1,9 +1,21 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { calculateQuizSummary, createQuizSessionSchema, DiscursiveAssessment, QuestionSnapshot, QuestionType, QuizMode, QuizQuestionStatus, QuizSessionDetail, submitQuizAnswerSchema } from '@bokken/shared';
+import { calculateQuizSummary, createQuizSessionSchema, DiscursiveAssessment, QuestionSnapshot, QuestionType, QuizMode, QuizQuestionStatus, QuizSessionDetail, outboxPushPayloadSchema, quizCompleteRequestSchema, quizSkipRequestSchema, submitQuizAnswerSchema } from '@bokken/shared';
 import { evaluateAnswer, projectAttemptFeedback, projectQuizSession, projectSkippedQuestion, projectSnapshot } from '../services/quizService.js';
 
 describe('Contratos de sessão e resposta do quiz', () => {
+  it('aceita operações restritas da outbox e rejeita identidade controlada pelo cliente', () => {
+    const idempotencyKey = crypto.randomUUID();
+    const sessionId = crypto.randomUUID();
+    const sessionQuestionId = crypto.randomUUID();
+    const valid = { operations: [{ operation: 'SKIP_QUESTION', idempotencyKey, sessionId, sessionQuestionId }] };
+    assert.equal(outboxPushPayloadSchema.safeParse(valid).success, true);
+    assert.equal(outboxPushPayloadSchema.safeParse({ operations: [{ ...valid.operations[0], userId: crypto.randomUUID() }] }).success, false);
+    assert.equal(quizSkipRequestSchema.safeParse({ idempotencyKey }).success, true);
+    assert.equal(quizSkipRequestSchema.safeParse({ idempotencyKey, userId: crypto.randomUUID() }).success, false);
+    assert.equal(quizCompleteRequestSchema.safeParse({ idempotencyKey }).success, true);
+  });
+
   it('exige escopo coerente com o modo e rejeita campos extras', () => {
     assert.equal(createQuizSessionSchema.safeParse({ mode: QuizMode.FOCUS, focusId: crypto.randomUUID(), types: [QuestionType.DISCURSIVE], limit: null }).success, true);
     assert.equal(createQuizSessionSchema.safeParse({ mode: QuizMode.FOCUS }).success, false);

@@ -1,5 +1,5 @@
 import { prisma } from '../db/prisma.js';
-import { Subject as PrismaSubject } from '@prisma/client';
+import { Subject as PrismaSubject, PrismaClient } from '@prisma/client';
 import { Subject, SubjectWithCount } from '@bokken/shared';
 import { AppError } from '../utils/errors.js';
 import { ContentSyncEntityType } from '@prisma/client';
@@ -38,14 +38,16 @@ function serializeSubject(subject: PrismaSubject, questionsCount = 0): SubjectWi
 }
 
 export class PrismaSubjectRepository implements ISubjectRepository {
+  constructor(private readonly db: PrismaClient = prisma) {}
+
   async findAllByFocusId(focusId: string, userId: string): Promise<SubjectWithCount[]> {
     // 1. Valida se o foco pertence ao usuário
-    const focus = await prisma.focus.findFirst({
+    const focus = await this.db.focus.findFirst({
       where: { id: focusId, userId, deletedAt: null }
     });
     if (!focus) return [];
 
-    const subjects = await prisma.subject.findMany({
+    const subjects = await this.db.subject.findMany({
       where: {
         focusId,
         deletedAt: null
@@ -71,7 +73,7 @@ export class PrismaSubjectRepository implements ISubjectRepository {
   }
 
   async findById(id: string, userId: string): Promise<SubjectWithCount | null> {
-    const subject = await prisma.subject.findFirst({
+    const subject = await this.db.subject.findFirst({
       where: {
         id,
         deletedAt: null,
@@ -89,9 +91,17 @@ export class PrismaSubjectRepository implements ISubjectRepository {
   }
 
   async create(data: CreateSubjectData, userId: string): Promise<Subject> {
-    return prisma.$transaction(async (tx) => {
-      const focus = await tx.focus.findFirst({ where: { id: data.focusId, userId, deletedAt: null } });
-      if (!focus) throw new AppError('Foco não encontrado ou não pertence ao usuário', 404);
+    return this.db.$transaction(async (tx) => {
+      // Bloqueio FOR SHARE no foco pai garante que nenhuma exclusão concorrente
+      // deixe uma matéria ativa órfã (o softDelete do foco aguarda ou falha este create com 404).
+      const activeFocus = await tx.$queryRaw<Array<{ id: string }>>`
+        SELECT id FROM foci
+        WHERE id = ${data.focusId}::uuid
+          AND "userId" = ${userId}::uuid
+          AND "deletedAt" IS NULL
+        FOR SHARE
+      `;
+      if (activeFocus.length === 0) throw new AppError('Foco não encontrado ou não pertence ao usuário', 404);
 
       const subject = await tx.subject.create({
         data: { focusId: data.focusId, name: data.name, description: data.description }
@@ -102,7 +112,7 @@ export class PrismaSubjectRepository implements ISubjectRepository {
   }
 
   async update(id: string, userId: string, data: UpdateSubjectData): Promise<Subject | null> {
-    return prisma.$transaction(async (tx) => {
+    return this.db.$transaction(async (tx) => {
       const result = await tx.subject.updateMany({
         where: { id, deletedAt: null, focus: { userId, deletedAt: null } },
         data: {
@@ -119,7 +129,7 @@ export class PrismaSubjectRepository implements ISubjectRepository {
   }
 
   async softDelete(id: string, userId: string): Promise<boolean> {
-    return prisma.$transaction(async (tx) => {
+    return this.db.$transaction(async (tx) => {
       const subject = await tx.subject.findFirst({
         where: {
           id,

@@ -7,6 +7,7 @@ export function createQuizRouter(controller = new QuizController()): Router {
   router.use(authMiddleware);
   router.post('/sessions', controller.create);
   router.get('/sessions/:id', controller.get);
+  router.get('/sessions/:id/offline-correction-package', controller.offlineCorrectionPackage);
   router.post('/sessions/:id/questions/:questionId/answer', controller.answer);
   router.post('/sessions/:id/questions/:questionId/reveal', controller.reveal);
   router.post('/sessions/:id/questions/:questionId/skip', controller.skip);

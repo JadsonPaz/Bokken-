@@ -26,8 +26,13 @@ describe('Content sync — integração PostgreSQL descartável', { skip: !datab
     const databaseName = url.pathname.replace(/^\//, '');
     assert.match(databaseName, /(?:test|disposable)/i, 'A integração deve usar banco descartável.');
     assert.notEqual(databaseName.toLowerCase(), 'bokken_db', 'A integração recusa o banco de desenvolvimento.');
+    assert.ok(['127.0.0.1', 'localhost'].includes(url.hostname) && url.port === '5433', 'O teste aceita somente o PostgreSQL Docker local na porta 5433.');
     db = new PrismaClient({ datasources: { db: { url: databaseUrl } } });
     await db.$connect();
+    const [target] = await db.$queryRaw<Array<{ database: string; port: number; user: string }>>`SELECT current_database() AS database, inet_server_port() AS port, current_user AS user`;
+    assert.equal(target.database, databaseName);
+    assert.equal(Number(target.port), 5432);
+    assert.ok(target.user.length > 0);
 
     const tables = await db.$queryRaw<Array<{ table_name: string }>>`
       SELECT table_name FROM information_schema.tables
@@ -41,24 +46,19 @@ describe('Content sync — integração PostgreSQL descartável', { skip: !datab
       { id: userId, email: `sync-${userId}@example.invalid`, name: 'Sync owner', passwordHash: 'not-a-login', timezone: 'UTC' },
       { id: otherUserId, email: `sync-${otherUserId}@example.invalid`, name: 'Other owner', passwordHash: 'not-a-login', timezone: 'UTC' }
     ] });
-    syncService = new ContentSyncService();
+    syncService = new ContentSyncService(db);
   });
 
   after(async () => {
     if (!db) return;
-    if (userId) {
-      await db.question.deleteMany({ where: { subject: { focus: { userId: { in: [userId, otherUserId] } } } } });
-      await db.subject.deleteMany({ where: { focus: { userId: { in: [userId, otherUserId] } } } });
-      await db.focus.deleteMany({ where: { userId: { in: [userId, otherUserId] } } });
-      await db.user.deleteMany({ where: { id: { in: [userId, otherUserId] } } });
-    }
+    // The fixture accounts have unique IDs and retain their immutable revision history.
     await db.$disconnect();
   });
 
   it('sincroniza inicial/incremental, fixa watermark entre páginas, inclui tombstones e não expõe gabarito', async () => {
-    const focusService = new FocusService();
-    const subjectService = new SubjectService();
-    const questionService = new QuestionService();
+    const focusService = new FocusService(db);
+    const subjectService = new SubjectService(db);
+    const questionService = new QuestionService(db);
     const focus = await focusService.createFocus(userId, { name: 'Conteúdo sincronizado', description: 'Descrição', color: '#123456' });
     const subject = await subjectService.createSubject(userId, { focusId: focus.id, name: 'Matéria sincronizada' });
     const question = await questionService.createQuestion(userId, {
@@ -72,6 +72,11 @@ describe('Content sync — integração PostgreSQL descartável', { skip: !datab
         { text: 'Resposta incorreta', isCorrect: false }
       ]
     });
+    const initialRevision = await db.questionRevision.findMany({ where: { questionId: question.id } });
+    assert.equal(initialRevision.length, 1);
+    assert.equal((initialRevision[0]!.presentation as any).statement, question.statement);
+    assert.equal(JSON.stringify(initialRevision[0]!.presentation).includes('isCorrect'), false);
+    assert.deepEqual((initialRevision[0]!.correction as any).options.map((o: any) => o.isCorrect), [true, false]);
 
     const first = await syncService.pull(userId, undefined, 2);
     assert.deepEqual(first.changes.map(change => change.kind), ['FOCUS_UPSERT', 'SUBJECT_UPSERT']);
@@ -103,15 +108,29 @@ describe('Content sync — integração PostgreSQL descartável', { skip: !datab
     assert.equal(incremental.changes.length, 1);
     assert.equal(incremental.changes[0].kind, 'FOCUS_UPSERT');
 
+    await questionService.updateQuestion(question.id, userId, { statement: 'Enunciado revisto', options: [
+      { text: 'Resposta correta secreta', isCorrect: true }, { text: 'Resposta incorreta', isCorrect: false }
+    ] });
+    const revisions = await db.questionRevision.findMany({ where: { questionId: question.id }, orderBy: { revision: 'asc' } });
+    assert.equal(revisions.length, 2);
+    assert.equal(revisions[0]!.revision, 1);
+    assert.equal(revisions[1]!.revision, 2);
+    assert.notEqual(revisions[0]!.contentHash, revisions[1]!.contentHash);
+    assert.equal((revisions[0]!.presentation as any).statement, question.statement);
+    await questionService.updateQuestion(question.id, userId, { statement: 'Enunciado revisto', options: [
+      { text: 'Resposta correta secreta', isCorrect: true }, { text: 'Resposta incorreta', isCorrect: false }
+    ] });
+    assert.equal(await db.questionRevision.count({ where: { questionId: question.id } }), 2, 'estado idêntico não cria versão duplicada');
+
     await focusService.deleteFocus(focus.id, userId);
     const deletionPage = await syncService.pull(userId, incremental.nextCursor, 10);
     assert.deepEqual(deletionPage.changes.map(change => change.kind), [
-      'QUESTION_TOMBSTONE', 'SUBJECT_TOMBSTONE', 'FOCUS_TOMBSTONE'
+      'QUESTION_UPSERT', 'QUESTION_UPSERT', 'QUESTION_TOMBSTONE', 'SUBJECT_TOMBSTONE', 'FOCUS_TOMBSTONE'
     ]);
   });
 
   it('isola alterações por proprietário e valida JWT, cursor e parâmetros da rota', async () => {
-    const focus = await new FocusService().createFocus(otherUserId, { name: 'Somente outro usuário' });
+    const focus = await new FocusService(db).createFocus(otherUserId, { name: 'Somente outro usuário' });
     const privatePage = await syncService.pull(otherUserId, undefined, 10);
     assert.equal(privatePage.changes.some(change => change.kind === 'FOCUS_UPSERT' && change.focus.id === focus.id), true);
     const ownerPage = await syncService.pull(userId, undefined, 10);
