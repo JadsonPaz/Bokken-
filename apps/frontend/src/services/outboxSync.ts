@@ -26,6 +26,7 @@ function toWireOperation(operation: LocalOutboxOperation): Record<string, unknow
     case 'ANSWER_QUESTION':
       return {
         operation: operation.operation,
+        studiedAt: new Date(operation.createdAt).toISOString(),
         idempotencyKey: operation.idempotencyKey,
         sessionId: operation.sessionId,
         sessionQuestionId: operation.sessionQuestionId,
@@ -34,6 +35,7 @@ function toWireOperation(operation: LocalOutboxOperation): Record<string, unknow
     case 'SKIP_QUESTION':
       return {
         operation: operation.operation,
+        studiedAt: new Date(operation.createdAt).toISOString(),
         idempotencyKey: operation.idempotencyKey,
         sessionId: operation.sessionId,
         sessionQuestionId: operation.sessionQuestionId
@@ -41,6 +43,7 @@ function toWireOperation(operation: LocalOutboxOperation): Record<string, unknow
     case 'COMPLETE_SESSION':
       return {
         operation: operation.operation,
+        studiedAt: new Date(operation.createdAt).toISOString(),
         idempotencyKey: operation.idempotencyKey,
         sessionId: operation.sessionId
       };

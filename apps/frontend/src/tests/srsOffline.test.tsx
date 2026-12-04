@@ -40,7 +40,7 @@ it('migra v4 para v5 mantendo sessão, catálogo, quiz e operação existentes',
   for(const name of ['questions','outbox','quizCorrectionPackages','quizSessions']) await legacy.table(name).add(row);
   legacy.close();
   await db.open();
-  assert.equal(db.verno,5);
+  assert.equal(db.verno,6);
   assert.deepEqual(await db.session.get('active_session'),a);
   for(const name of ['questions','outbox','quizCorrectionPackages','quizSessions']) assert.deepEqual(await db.table(name).toArray(),[row]);
 });

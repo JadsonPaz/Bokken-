@@ -1,3 +1,4 @@
+import { StatisticsPage } from './pages/StatisticsPage.js';
 import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext.js';
@@ -30,6 +31,8 @@ export const App: React.FC = () => {
             <Route path="/quiz/sessions/:id" element={<ProtectedRoute><QuizPage /></ProtectedRoute>} />
 
             <Route path="/flashcards" element={<ProtectedRoute><FlashcardsPage /></ProtectedRoute>} />
+
+            <Route path="/estatisticas" element={<ProtectedRoute><StatisticsPage /></ProtectedRoute>} />
 
             {/* Fallback */}
             <Route path="*" element={<Navigate to="/" replace />} />

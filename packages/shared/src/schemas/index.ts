@@ -296,9 +296,9 @@ const offlineAnswerSchema = z.discriminatedUnion('type', [
 
 export const outboxPushPayloadSchema = z.object({
   operations: z.array(z.discriminatedUnion('operation', [
-    z.object({ operation: z.literal('ANSWER_QUESTION'), idempotencyKey: idempotencyKeySchema, sessionId: z.string().uuid(), sessionQuestionId: z.string().uuid(), answer: offlineAnswerSchema }).strict(),
-    z.object({ operation: z.literal('SKIP_QUESTION'), idempotencyKey: idempotencyKeySchema, sessionId: z.string().uuid(), sessionQuestionId: z.string().uuid() }).strict(),
-    z.object({ operation: z.literal('COMPLETE_SESSION'), idempotencyKey: idempotencyKeySchema, sessionId: z.string().uuid() }).strict()
+    z.object({ operation: z.literal('ANSWER_QUESTION'), studiedAt: z.string().datetime().optional(), idempotencyKey: idempotencyKeySchema, sessionId: z.string().uuid(), sessionQuestionId: z.string().uuid(), answer: offlineAnswerSchema }).strict(),
+    z.object({ operation: z.literal('SKIP_QUESTION'), studiedAt: z.string().datetime().optional(), idempotencyKey: idempotencyKeySchema, sessionId: z.string().uuid(), sessionQuestionId: z.string().uuid() }).strict(),
+    z.object({ operation: z.literal('COMPLETE_SESSION'), studiedAt: z.string().datetime().optional(), idempotencyKey: idempotencyKeySchema, sessionId: z.string().uuid() }).strict()
   ])).min(1).max(100)
 }).strict();
 export type OutboxPushPayload = z.infer<typeof outboxPushPayloadSchema>;

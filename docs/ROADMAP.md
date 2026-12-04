@@ -13,7 +13,7 @@ Este roadmap registra o estado confirmado no código. A execução segue por inc
 | 4 | Quiz online e registro de tentativas | Concluída; testes automatizados, integração PostgreSQL e fluxos manuais validados pelo proprietário |
 | 5 | Modo offline, PWA e sincronização | Implementada e validada com catálogo, sessões de quiz e outbox |
 | 6 | SRS e flashcards | Concluída e validada em PostgreSQL, IndexedDB e PWA instalada |
-| 7 | Estatísticas e calendário de atividade | Não iniciada |
+| 7 | Estatísticas e calendário de atividade | Concluída e validada em PostgreSQL, IndexedDB e PWA instalada |
 | 8 | Refinamento, acessibilidade e auditoria | Planejada |
 
 ## Etapa 4 — Quiz online e registro de tentativas
@@ -73,7 +73,7 @@ A rota /flashcards permite preparar pacotes, filtrar por foco ou matéria e aval
 
 ## Etapa 7 — Estatísticas e calendário
 
-Agregações por período, foco e matéria, com definição consistente de fuso horário e reconciliação online/offline. Não iniciado.
+O painel em /estatisticas reúne visão geral, evolução diária, calendário mensal e anual, regularidade, desempenho por área e histórico paginado. As sessões mistas contam uma vez no total. O calendário usa o dia civil do estudo. O Dexie v6 preserva o último resumo e as páginas de histórico consultadas.
 
 ## Etapa 8 — Refinamento e auditoria
 

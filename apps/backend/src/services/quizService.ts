@@ -17,6 +17,14 @@ function snapshotOf(q: any): QuestionSnapshot {
   return questionSnapshotSchema.parse({ type: q.type, statement: q.statement, explanation: q.explanation, expectedAnswer: q.expectedAnswer, options: q.options.map((o: any) => ({ id: o.id, text: o.text, isCorrect: o.isCorrect, orderIndex: o.orderIndex })) });
 }
 
+function studyTime(value: string | undefined, earliest: Date) {
+  const time = value ? new Date(value) : new Date();
+  if (value && (time.getTime() < earliest.getTime() - 300000 || time.getTime() > Date.now() + 300000)) {
+    throw new AppError('Horário de estudo incompatível com a sessão.', 400);
+  }
+  return time;
+}
+
 function studyDateAt(date: Date, timezone: string): string {
   const values = new Map(new Intl.DateTimeFormat('en-US', { timeZone: timezone, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(date).map(p => [p.type, p.value]));
   return `${values.get('year')}-${values.get('month')}-${values.get('day')}`;
@@ -152,7 +160,7 @@ export class QuizService {
     };
   }
 
-  async answer(userId: string, sessionId: string, sessionQuestionId: string, raw: unknown): Promise<QuizAnswerResult> {
+  async answer(userId: string, sessionId: string, sessionQuestionId: string, raw: unknown, studiedAt?: string): Promise<QuizAnswerResult> {
     const input: AnswerInput = submitQuizAnswerSchema.parse(raw);
     const answerPayload = {
       operation: 'ANSWER_QUESTION', sessionId, sessionQuestionId,
@@ -176,7 +184,7 @@ export class QuizService {
       if (entry.status !== QuizQuestionStatus.PENDING) throw new AppError('Esta pergunta já foi respondida ou pulada', 409);
 
       const evaluated = evaluateAnswer(snapshot, input);
-      const now = new Date();
+      const now = studyTime(studiedAt, entry.createdAt);
       const transition = await tx.quizSessionQuestion.updateMany({
         where: { id: entry.id, sessionId, status: QuizQuestionStatus.PENDING, session: { userId, finishedAt: null } },
         data: { status: QuizQuestionStatus.ANSWERED, answeredAt: now }
@@ -221,7 +229,7 @@ export class QuizService {
     }
   }
 
-  async skip(userId: string, sessionId: string, sessionQuestionId: string, idempotencyKey: string = randomUUID()) {
+  async skip(userId: string, sessionId: string, sessionQuestionId: string, idempotencyKey: string = randomUUID(), studiedAt?: string) {
     const payloadHash = operationPayloadHash({ operation: 'SKIP_QUESTION', sessionId, sessionQuestionId });
     const perform = async (tx: Prisma.TransactionClient) => {
       const previous = await tx.quizOperationReceipt.findUnique({ where: { userId_idempotencyKey: { userId, idempotencyKey } } });
@@ -232,7 +240,7 @@ export class QuizService {
 
       const entry = await tx.quizSessionQuestion.findFirst({ where: { id: sessionQuestionId, sessionId, session: { userId } } });
       if (!entry) throw new AppError('Pergunta da sessão não encontrada ou não pertence ao usuário', 404);
-      const skippedAt = new Date();
+      const skippedAt = studyTime(studiedAt, entry.createdAt);
       const transition = await tx.quizSessionQuestion.updateMany({
         where: { id: entry.id, sessionId, status: QuizQuestionStatus.PENDING, session: { userId, finishedAt: null } },
         data: { status: QuizQuestionStatus.SKIPPED, skippedAt }
@@ -266,7 +274,7 @@ export class QuizService {
     return { questionId: entry.id, expectedAnswer: snapshot.expectedAnswer, explanation: snapshot.explanation ?? null };
   }
 
-  async complete(userId: string, sessionId: string, idempotencyKey: string = randomUUID()): Promise<QuizSessionDetail> {
+  async complete(userId: string, sessionId: string, idempotencyKey: string = randomUUID(), studiedAt?: string): Promise<QuizSessionDetail> {
     const payloadHash = operationPayloadHash({ operation: 'COMPLETE_SESSION', sessionId });
     const perform = async (tx: Prisma.TransactionClient): Promise<QuizSessionDetail> => {
       const previous = await tx.quizOperationReceipt.findUnique({ where: { userId_idempotencyKey: { userId, idempotencyKey } } });
@@ -286,7 +294,7 @@ export class QuizService {
       if (pendingCount > 0) throw new AppError('Responda ou pule todas as perguntas antes de concluir o quiz.', 409, { pendingCount });
 
       const attempts = await tx.questionAttempt.findMany({ where: { quizSessionId: sessionId, userId }, select: { isCorrect: true } });
-      const finishedAt = new Date();
+      const finishedAt = studyTime(studiedAt, session.startedAt);
       const transition = await tx.quizSession.updateMany({
         where: { id: sessionId, userId, finishedAt: null, questions: { none: { status: QuizQuestionStatus.PENDING } } },
         data: {
@@ -349,12 +357,12 @@ export class QuizService {
 
   private applyOutboxOperation(userId: string, operation: OutboxPushOperation) {
     if (operation.operation === 'ANSWER_QUESTION') {
-      return this.answer(userId, operation.sessionId, operation.sessionQuestionId, { ...operation.answer, idempotencyKey: operation.idempotencyKey });
+      return this.answer(userId, operation.sessionId, operation.sessionQuestionId, { ...operation.answer, idempotencyKey: operation.idempotencyKey }, operation.studiedAt);
     }
     if (operation.operation === 'SKIP_QUESTION') {
-      return this.skip(userId, operation.sessionId, operation.sessionQuestionId, operation.idempotencyKey);
+      return this.skip(userId, operation.sessionId, operation.sessionQuestionId, operation.idempotencyKey, operation.studiedAt);
     }
-    return this.complete(userId, operation.sessionId, operation.idempotencyKey);
+    return this.complete(userId, operation.sessionId, operation.idempotencyKey, operation.studiedAt);
   }
 }
 

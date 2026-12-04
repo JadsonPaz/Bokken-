@@ -1,3 +1,4 @@
+import type { StudySnapshot, HistoryPage } from '@bokken/shared';
 import Dexie, { type Table } from 'dexie';
 import type { Card, ReviewEvent, PreparedPackage, ReviewSession, ReviewProgress } from './srsTypes.js';
 import type {
@@ -15,6 +16,8 @@ import type {
 export type { LocalSession } from './types.js';
 
 export class BokkenDatabase extends Dexie {
+  statistics!: Table<{ userId:string; snapshot:StudySnapshot; quizOrder:number; srsOrder:number; checked:string[] }, string>;
+  studyHistory!: Table<{userId:string; query:string; snapshotAt:string; data:HistoryPage}, [string,string]>;
   session!: Table<LocalSession, string>;
   srsCards!: Table<Card, [string, string]>;
   srsPackages!: Table<PreparedPackage, [string, string]>;
@@ -99,6 +102,7 @@ export class BokkenDatabase extends Dexie {
       srsEvents: '&[userId+eventId], userId, [userId+queueOrder], [userId+revisionId]',
       srsSessions: 'userId'
     });
+    this.version(6).stores({ statistics: 'userId', studyHistory: '&[userId+query], userId' });
   }
 }
 

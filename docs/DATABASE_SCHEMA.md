@@ -610,3 +610,7 @@ O schema PostgreSQL não mudou nesta fase. No IndexedDB, `BokkenLocalDB` v4 adic
 `question_revisions` guarda versões append-only vinculadas à pergunta com FK `RESTRICT`. `presentation` contém tipo, enunciado e alternativas em texto/ordem; `correction` mantém explicação, resposta esperada e indicadores de correção, fora do feed geral. `contentHash` é SHA-256 do conteúdo canônico no recorder; a migração cria a revisão 1 de cada pergunta legada, incluindo excluídas logicamente. Criação e edição gravam revisão e feed na mesma transação. O CRUD atual pode recriar IDs de alternativas ao reenviá-las; a identidade de versão para flashcards considera texto/ordem/correção, não esses IDs relacionais.
 
 A migração `20261203000000_protect_srs_revisions` impede UPDATE e DELETE de versões e valida a FK composta de progresso e eventos para (revisionId, questionId). Restaurar conteúdo anterior cria uma nova versão numerada, que pode ter o mesmo hash de uma versão histórica.
+
+## Cache de estatísticas na Etapa 7
+
+O Dexie v6 mantém o resumo por conta na store `statistics` e as páginas em `studyHistory`, com chave composta por usuário e consulta. O PostgreSQL continua usando os modelos existentes. Cada tentativa de quiz conserva a data civil em `clientStudyDate`. O ledger SRS conserva separadamente o instante de estudo e o de recebimento. Consulte as fórmulas em [Arquitetura](ARCHITECTURE.md) e a política de reconciliação em [Sincronização](SYNC_STRATEGY.md).

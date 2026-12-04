@@ -1,3 +1,4 @@
+import { createStatisticsRouter } from './routes/statistics.js';
 import express from 'express';
 import cors from 'cors';
 import { env } from './config/env.js';
@@ -35,6 +36,7 @@ export function createApp() {
   app.use('/api/quizzes', quizRouter);
   app.use('/api/sync', syncRouter);
   app.use('/api/srs', srsRouter);
+  app.use('/api/statistics', createStatisticsRouter());
 
   // Middleware de Tratamento Centralizado de Erros
   app.use(errorHandler);

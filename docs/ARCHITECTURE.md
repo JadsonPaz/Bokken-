@@ -1,6 +1,6 @@
 # Arquitetura do Bokken Estudos
 
-Este documento descreve a arquitetura implementada e identifica as partes ainda planejadas. Sessões e manifestos são criados pelo servidor enquanto online; pacotes de correção separados permitem responder, pular, revisar questões discursivas e concluir sessões preparadas offline. Respostas locais são provisórias e sincronizadas pela outbox idempotente; PostgreSQL continua autoridade para correção e histórico. Dexie v5 preserva a sessão usada pelo `AuthContext` e separa conteúdo, manifestos, pacotes de correção e operações por usuário.
+Este documento descreve a arquitetura implementada e identifica as partes ainda planejadas. Sessões e manifestos são criados pelo servidor enquanto online; pacotes de correção separados permitem responder, pular, revisar questões discursivas e concluir sessões preparadas offline. Respostas locais são provisórias e sincronizadas pela outbox idempotente; PostgreSQL continua autoridade para correção e histórico. Dexie v6 preserva a sessão usada pelo `AuthContext` e separa conteúdo, manifestos, pacotes de correção e operações por usuário.
 
 ---
 
@@ -37,7 +37,7 @@ O frontend implementado organiza a navegação em `App.tsx`. As páginas em `src
 
 - `context/AuthContext.tsx` restaura a sessão local. `context/SyncContext.tsx` coordena o pull e as duas filas de envio.
 - `services/srsApi.ts` valida os contratos de rede. `services/srsOffline.ts` prepara pacotes, persiste avaliações e reconcilia o agregado por versão.
-- `db/index.ts` declara o Dexie v5. `db/srsTypes.ts` descreve cartões, pacotes, sessões, eventos e progresso locais.
+- `db/index.ts` declara o Dexie v6. `db/srsTypes.ts` descreve cartões, pacotes, sessões, eventos e progresso locais.
 - `packages/shared/src/srs.ts` fornece o agendamento usado nos dois lados. A API Express e o schema PostgreSQL ficam em `apps/backend`.
 
 ### App shell PWA (subetapa 5.2)
@@ -133,3 +133,18 @@ Se a validação falhar, a API retorna `404 Not Found` (em vez de `403 Forbidden
 - Eventos recebidos são processados na ordem serializada do servidor por usuário/revisão. `reviewedAt` é preservado para auditoria, enquanto o agendamento usa o horário efetivo do servidor; timestamps até cinco minutos no futuro são tolerados, acima disso são rejeitados. Eventos antigos continuam aceitos. Para conteúdo soft-deleted, sincroniza-se apenas uma revisão estudada até o timestamp da exclusão; consultas normais omitem o item.
 - `GET /api/srs/summary`, `GET /api/srs/cards`, `GET /api/srs/questions/:questionId/progress`, `GET /api/srs/questions/:questionId/history` e `POST /api/srs/reviews` são autenticados e escopados pelo JWT. `POST /api/srs/correction-packages` retorna pacotes em lote de revisões próprias; correções não integram o feed geral. Tipos e schemas SRS compartilhados definem o contrato de rede.
 - O servidor chama `scheduleSrsReview` do pacote compartilhado e ignora resultados calculados pelo cliente. Os pacotes de flashcard podem conter correção de múltipla escolha, resposta esperada e justificativa discursiva, sempre vinculados ao usuário, pergunta e `revisionId`. Questões discursivas permanecem para autoavaliação.
+
+## Estatísticas, calendário e histórico
+
+A rota protegida `/estatisticas` oferece visão geral, evolução diária, calendário, áreas e histórico. Filtros e seção ficam na URL. A API autenticada em `/api/statistics` usa o usuário do JWT e respostas privadas com `no-store`. Os GETs `summary`, `evolution`, `calendar`, `streaks`, `foci`, `subjects` e `history` aceitam `from` e `to` civis inclusivos e filtros opcionais `focusId` e `subjectId`. O intervalo máximo é de 366 dias de diferença. O histórico usa `page` e `limit` (25 por padrão, até 100) e ordenação por instante, tipo e ID. O POST `snapshot` entrega os grupos diários e o catálogo em uma leitura repetível, com confirmação das chaves locais consultadas.
+
+### Leitura dos indicadores
+
+- Inícios e conclusões usam os instantes registrados em QuizSession. Uma sessão mista pertence às matérias do manifesto e conta uma única vez no total ou dentro de cada área selecionada. Somar linhas de matérias pode repetir uma sessão.
+- Cada QuestionAttempt conta como uma resposta. A taxa é acertos divididos por acertos mais erros oficiais. A interface mostra a amostra e separa registros sem avaliação conhecida e respostas provisórias. Os pulos vêm dos itens do manifesto com skippedAt. A duração não faz parte do painel.
+- Cada UUID aceito no ledger SRS conta como uma revisão, na categoria AGAIN, HARD, GOOD ou EASY. O catálogo considera a última versão das perguntas ativas. Uma versão com progresso é dominada a partir de três repetições e três acertos consecutivos. As demais versões com progresso ficam em aprendizagem. As categorias de vencimento seguem o corte UTC do agendador SRS.
+- A curva de domínio acompanha versões observadas no ledger, incluindo históricas, pelo último estado oficial registrado entre as revisões de cada dia de estudo. Variações entram no saldo do dia e são carregadas para os dias seguintes. O catálogo atual também pode conter progresso legado sem eventos suficientes para reconstruir sua curva.
+- Atividade é o número de respostas de quiz mais revisões SRS. Concluir um quiz, pular uma questão ou abrir o aplicativo não soma um segundo ponto ao calendário. As faixas são zero, 1–3, 4–9 e 10 ou mais. O detalhe do dia apresenta sessões concluídas à parte.
+- Uma sequência é uma série de datas civis consecutivas com atividade. A sequência atual pode terminar hoje ou ontem. A maior sequência e o total de dias ativos usam todo o histórico da área. A semana começa na segunda-feira. Os indicadores de regularidade e o catálogo indicam explicitamente seus horizontes próprios.
+- Tentativas usam clientStudyDate gravada. Revisões usam reviewedAt no fuso IANA do perfil. Sessões e pulos usam seus instantes no mesmo fuso. A data civil não depende do fuso do processo PostgreSQL ou Node. Os nomes de áreas refletem o catálogo disponível, os enunciados de quiz vêm dos snapshots e os de SRS da versão imutável.
+- DailyStudyLog contém somente totais diários de quiz, sem identidade das atividades ou recortes por versão e matéria. Os relatórios derivam dos registros de origem em SQL. O modelo PostgreSQL permanece compatível com as nove migrações existentes.

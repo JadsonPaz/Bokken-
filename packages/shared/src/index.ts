@@ -7,3 +7,4 @@ export * from './sync.js';
 export * from './srs.js';
 export * from './cardStatus.js';
 export * from './revisionContent.js';
+export * from './statistics.js';

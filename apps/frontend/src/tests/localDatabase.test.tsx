@@ -66,9 +66,9 @@ describe('Dexie — contratos locais e isolamento da outbox', () => {
     assert.deepEqual(await migrated.session.get('active_session'), priorSession);
     assert.deepEqual(
       migrated.tables.map(table => table.name).sort(),
-      ['foci', 'outbox', 'questions', 'quizCorrectionPackages', 'quizSessionQuestions', 'quizSessions', 'session', 'subjects', 'syncCursors', 'srsCards', 'srsSessions', 'srsPackages', 'srsProgress', 'srsEvents'].sort()
+      ['foci', 'outbox', 'questions', 'quizCorrectionPackages', 'quizSessionQuestions', 'quizSessions', 'session', 'subjects', 'syncCursors', 'srsCards', 'srsSessions', 'srsPackages', 'srsProgress', 'srsEvents','statistics','studyHistory'].sort()
     );
-    assert.equal(migrated.verno, 5);
+    assert.equal(migrated.verno, 6);
   });
 
   it('migra o outbox v2 para ordem por conta sem perder operações pendentes', async () => {
@@ -96,7 +96,7 @@ describe('Dexie — contratos locais e isolamento da outbox', () => {
     assert.deepEqual(rows.map(row => row.queueOrder), [1, 2]);
     assert.equal(rows[0].status, 'PROCESSING');
     assert.equal(rows[1].status, 'PENDING_SYNC');
-    assert.equal(migrated.verno, 5);
+    assert.equal(migrated.verno, 6);
   });
 
   it('migra snapshots de revisão v3 para o store separado sem perder a sessão', async () => {
@@ -129,7 +129,7 @@ describe('Dexie — contratos locais e isolamento da outbox', () => {
     assert.ok(await migrated.quizSessions.get([userId, sessionId]));
     assert.equal((await migrated.quizSessionQuestions.get([userId, itemId]) as any).reviewSnapshot, undefined);
     assert.equal((await migrated.quizCorrectionPackages.get([userId, itemId]))?.snapshot.options[0].isCorrect, true);
-    assert.equal(migrated.verno, 5);
+    assert.equal(migrated.verno, 6);
   });
 
   it('cria e recupera conteúdo, manifesto e cursor por conta usando datas de API ISO', async () => {

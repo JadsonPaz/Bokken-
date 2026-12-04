@@ -1,3 +1,4 @@
+import { syncStatistics } from '../services/statistics.js';
 import React, { createContext, useContext, useState, useEffect, useRef, useCallback, ReactNode } from 'react';
 import { useAuth } from './AuthContext.js';
 import { syncAllContentForActiveAccount, type ContentSyncPageFetcher } from '../services/contentSync.js';
@@ -76,8 +77,15 @@ export const SyncProvider: React.FC<{ children: ReactNode; customFetcher?: Conte
       } catch (error) {
         pullError = error;
       }
+      let statisticsError: unknown;
+      try {
+        await syncStatistics(currentUserId);
+      } catch (error) {
+        statisticsError = error;
+      }
       if (pullError) throw pullError;
       if (pushError) throw pushError;
+      if (statisticsError) throw statisticsError;
 
       // Só atualiza o estado se a conta ainda for a mesma
       if (activeUserIdRef.current === currentUserId) {

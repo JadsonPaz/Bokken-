@@ -17,7 +17,7 @@ O **Bokken Estudos** foi concebido para proporcionar sessões de estudo confort�
 - **Estilização:** Tailwind CSS (tema focado em concentração: azul-marinho, verde-escuro e toques sutis)
 - **Roteamento:** React Router
 - **PWA:** Manifest, ícones e app shell estático em cache; o Service Worker não armazena respostas da API
-- **Armazenamento offline** com Dexie v5 para catálogo, sessões preparadas, pacotes privados e filas por conta.
+- **Armazenamento offline** com Dexie v6 para catálogo, sessões preparadas, pacotes privados e filas por conta.
 
 ### Backend
 - **Runtime & Servidor:** Node.js + Express + TypeScript
@@ -44,5 +44,7 @@ Consulte os documentos detalhados na pasta `docs/`:
 ## 🚀 Estado do Desenvolvimento
 
 As Etapas 1, 2, 3, 3.1 e 4 estão concluídas. A Etapa 3 oferece CRUD de focos, matérias e perguntas, isolamento por usuário e preservação de snapshots históricos. A Etapa 4 oferece quiz online com manifesto e snapshots por sessão; testes automatizados, integração PostgreSQL e fluxos manuais foram validados pelo proprietário. O catálogo sincronizado, as sessões de quiz preparadas e os flashcards funcionam offline. Em Flashcards, prepare os cartões online, selecione o foco, a matéria e a situação desejada e inicie a revisão. A sessão pode ser retomada no mesmo dispositivo. A reconexão envia as avaliações para confirmação pelo servidor.
+
+No painel **Estatísticas**, consulte quizzes e flashcards por período, foco e matéria. O calendário mensal ou anual permite abrir o detalhe de cada dia. As consultas offline usam a última sincronização e identificam as atividades locais posteriores.
 
 Consulte o [roadmap](docs/ROADMAP.md) para os critérios e escopo das próximas etapas.
