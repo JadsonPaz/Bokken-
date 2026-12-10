@@ -11,8 +11,10 @@ export function createClient(databaseUrl: string) {
     throw new Error('Configuração inválida do pool PostgreSQL.');
   }
   for (const key of ['schema', 'connection_limit', 'connect_timeout']) url.searchParams.delete(key);
-  // Keep raw SQL and generated queries in the same schema on every pooled connection.
-  url.searchParams.set('options', [url.searchParams.get('options'), '-c search_path="' + schema + '"'].filter(Boolean).join(' '));
+  // Neon uses transaction pooling. Only custom schemas need an explicit search path.
+  if (schema !== 'public') {
+    url.searchParams.set('options', [url.searchParams.get('options'), '-c search_path="' + schema + '"'].filter(Boolean).join(' '));
+  }
   const adapter = new PrismaPg({ connectionString: url.href, max, connectionTimeoutMillis: timeout * 1000 }, { schema });
   return new PrismaClient({ adapter, log: [] });
 }

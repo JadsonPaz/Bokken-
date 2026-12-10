@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: bokken-api
+    runtime: node
+    plan: free
+    autoDeployTrigger: "off"
+    buildCommand: npm ci --include=dev && npm run build:shared && npm run prisma:generate -w @bokken/backend && npm run build:backend
+    startCommand: npm start -w @bokken/backend
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CORS_ORIGIN
+        sync: false

@@ -16,6 +16,12 @@ function appShellServiceWorker(): Plugin {
     enforce: 'post',
     configResolved(resolved) {
       config = resolved;
+      if (process.env.VERCEL === '1') {
+        const api = URL.parse(process.env.VITE_API_URL ?? '');
+        if (!api || api.protocol !== 'https:' || api.href !== api.origin + '/api') {
+          throw new Error('Configure VITE_API_URL na Vercel com a origem HTTPS da API seguida de /api.');
+        }
+      }
     },
     generateBundle(_options, bundle) {
       const files = new Map<string, Buffer>();

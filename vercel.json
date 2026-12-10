@@ -1,0 +1,20 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "npm ci --include=dev",
+  "buildCommand": "npm run build:shared && npm run build:frontend",
+  "outputDirectory": "apps/frontend/dist",
+  "headers": [
+    { "source": "/sw.js", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }
+  ],
+  "rewrites": [
+    { "source": "/login", "destination": "/index.html" },
+    { "source": "/register", "destination": "/index.html" },
+    { "source": "/foci/:id", "destination": "/index.html" },
+    { "source": "/subjects/:id", "destination": "/index.html" },
+    { "source": "/quiz", "destination": "/index.html" },
+    { "source": "/quiz/sessions/:id", "destination": "/index.html" },
+    { "source": "/flashcards", "destination": "/index.html" },
+    { "source": "/estatisticas", "destination": "/index.html" }
+  ]
+}

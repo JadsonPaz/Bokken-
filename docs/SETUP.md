@@ -72,3 +72,22 @@ pg_restore --list "$ARQUIVO"
 4. Após o dump, encerre a transação. Verifique tamanho, catálogo, presença dos itens TABLE DATA e SHA-256. No Windows, use Get-FileHash -Algorithm SHA256 e compare o valor com o da cópia que o pg_restore lerá.
 5. Pela conexão autorizada, verifique a ausência do nome em pg_database e crie um banco exclusivo com TEMPLATE template0. Confirme a identidade do destino e a ausência de tabelas da aplicação. Execute `pg_restore -d "$DESTINO" --exit-on-error --single-transaction --no-owner --no-acl "$ARQUIVO"`.
 6. Compare o destino com o inventário do snapshot e abra o Client compilado no destino para consultar entidades e relações. Preserve dump, checksum, catálogo, inventários e banco até a revisão. Ownership e ACL foram omitidos na restauração local e exigem política própria na implantação.
+
+## Hospedagem na Vercel, Render e Neon
+
+Use a raiz do repositório nos dois serviços. A Vercel publica o frontend compilado e o navegador chama a API HTTPS no Render. O backend usa PostgreSQL com pool de conexões no Neon.
+
+1. Crie um projeto Neon dedicado ao Bokken. Prefira PostgreSQL 16, como no ambiente testado, e escolha uma região próxima à da API. No painel **Connect**, selecione a branch e o banco de produção. Copie as URLs direta e com pool para um gerenciador de segredos, preservando os parâmetros TLS fornecidos pelo Neon.
+2. Importe o repositório na Vercel e reserve o domínio de produção. Use Node 22.x. O arquivo `vercel.json` define o build, o diretório publicado e as rotas do aplicativo. O build exige `VITE_API_URL` no formato `https://<host-real-do-render>/api`. Preencha a variável no ambiente Production quando souber o host definitivo e execute um novo deploy. A Vercel só precisa desse endereço público.
+3. Antes de publicar a API, aplique as migrações a partir de um checkout da versão a publicar, com as dependências do lockfile instaladas. Disponibilize a URL direta como `DIRECT_URL` no processo do terminal e defina `NODE_ENV=production`. Confira o projeto, a branch e o banco selecionados no Neon. Na primeira instalação, use um banco vazio. Em atualizações, confirme o ponto de restauração ou backup antes de alterar o schema.
+
+   ```sh
+   npx --no-install prisma validate
+   npx --no-install prisma migrate deploy
+   npx --no-install prisma migrate status
+   ```
+
+4. No Render, crie um Blueprint a partir de `render.yaml`. Informe a URL **com pool** em `DATABASE_URL` e a origem HTTPS exata da Vercel em `CORS_ORIGIN`, sem caminho nem barra final. O Render gera o segredo JWT. O Blueprint usa o plano gratuito e publicação manual. Nas próximas versões, aplique as migrações compatíveis antes de iniciar o deploy da API.
+5. Visite `https://<host-real-do-render>/api/health` para verificar o processo e `/api/ready` para verificar a leitura do banco pela aplicação. O resultado esperado é HTTP 200 nas duas rotas. A segunda retorna 503 se a tabela de usuários estiver inacessível. No domínio definitivo da Vercel, abra diretamente `/quiz`, faça login e confirme a leitura dos focos e das estatísticas. Verifique no navegador se as requisições vão para o host real da API.
+
+O frontend mantém os dados offline por origem do navegador. Sincronize as operações pendentes no ambiente de origem antes de trocar de domínio. Uma instalação vazia no Neon começa sem o conteúdo de estudo do banco local.

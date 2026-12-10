@@ -8,5 +8,5 @@ if (process.env.NODE_ENV === 'development') {
 export default defineConfig({
   schema: fileURLToPath(new URL('./prisma/schema.prisma', import.meta.url)),
   migrations: { path: fileURLToPath(new URL('./prisma/migrations', import.meta.url)) },
-  datasource: { url: env('DATABASE_URL') }
+  datasource: { url: process.env.DIRECT_URL || env('DATABASE_URL') }
 });
