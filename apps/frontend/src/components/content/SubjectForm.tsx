@@ -31,10 +31,10 @@ export const SubjectForm: React.FC<SubjectFormProps> = ({ initial, focusId, onSu
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <div>
-        <label className="block text-sm font-medium text-slate-700 mb-1">
+        <label htmlFor="Subject-name" className="block text-sm font-medium text-slate-700 mb-1">
           Nome <span className="text-red-500">*</span>
         </label>
-        <input
+        <input id="Subject-name"
           type="text"
           value={name}
           onChange={e => setName(e.target.value)}
@@ -46,8 +46,8 @@ export const SubjectForm: React.FC<SubjectFormProps> = ({ initial, focusId, onSu
       </div>
 
       <div>
-        <label className="block text-sm font-medium text-slate-700 mb-1">Descrição</label>
-        <textarea
+        <label htmlFor="Subject-description" className="block text-sm font-medium text-slate-700 mb-1">Descrição</label>
+        <textarea id="Subject-description"
           value={description}
           onChange={e => setDescription(e.target.value)}
           maxLength={500}
@@ -58,7 +58,7 @@ export const SubjectForm: React.FC<SubjectFormProps> = ({ initial, focusId, onSu
       </div>
 
       {error && (
-        <p className="text-sm text-red-600 bg-red-50 px-3 py-2 rounded-lg border border-red-200">{error}</p>
+        <p role="alert" className="text-sm text-red-600 bg-red-50 px-3 py-2 rounded-lg border border-red-200">{error}</p>
       )}
 
       <div className="flex gap-3 pt-2">

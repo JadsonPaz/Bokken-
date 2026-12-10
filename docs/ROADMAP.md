@@ -77,7 +77,27 @@ O painel em /estatisticas reúne visão geral, evolução diária, calendário m
 
 ## Etapa 8 — Refinamento e auditoria
 
-Testes críticos, acessibilidade, responsividade, segurança, desempenho e revisão visual. Planejada.
+A auditoria corrigiu a validação tardia de sessão, o vínculo da confirmação da outbox à conta de origem, a consulta de pacotes SRS em lote e a configuração explícita da API. O frontend carrega as rotas de estudo sob demanda e o worker preserva o HTML do build instalado.
+
+**Liberação bloqueada.** O arquivo `packages.zip` rastreado contém entradas de ambiente privadas na cópia local e no objeto Git de `origin/main` inspecionado. O responsável deve avaliar a exposição, substituir credenciais válidas, invalidar tokens afetados e coordenar remoção do arquivo e tratamento do histórico e das cópias distribuídas. A regra de ignore protege inclusões futuras após o arquivo deixar de ser rastreado.
+
+O Terser foi atualizado para 5.51.4. Antes da Etapa 8.2, o npm apontava quatro entradas altas na cadeia Prisma 6.19.3, inclusive com `--omit=dev`. As duas causas são recursão no deepmerge-ts e processamento de expressão regular no Effect, dependências de configuração do Prisma CLI. A API usa o client gerado. A atualização está registrada abaixo. Restringir o CLI a configurações confiáveis. [Deepmerge](https://github.com/advisories/GHSA-ggr8-5vv4-36mx) · [Effect](https://github.com/advisories/GHSA-7589-6fvf-x4pw) · [Terser](https://github.com/advisories/GHSA-6jpm-p5cq-9q44)
+
+### Resultado da validação em 4 de dezembro de 2026
+
+Passaram 112 testes de backend, 52 de frontend, 6 do pacote compartilhado e 1 fluxo instalado em Chrome, sem testes ignorados. O Chrome confirmou a reabertura de flashcards e estatísticas offline, o envio de quatro avaliações na reconexão e a preservação do histórico ao ativar uma atualização do worker. O verificador confirmou 15 recursos de precache, com quatro ícones e exclusão da API. Typecheck, build, Prisma validate, migrate status e verificação do diff passaram. O JavaScript inicial caiu de 541,49 para 477,55 kB minificados, ou de 160,45 para 146,16 kB com gzip.
+
+### Capacidade e verificações externas
+
+O histórico de estudos usa paginação no SQL. A listagem de cartões SRS aplica o filtro e a ordenação em memória ao catálogo da conta, e o snapshot de estatísticas agrega o histórico completo dessa conta no PostgreSQL. Acompanhar a latência e o consumo de memória com volumes representativos antes de ampliar a implantação. O feed incremental também cresce com as alterações da conta.
+
+A validação responsiva cobre Chrome automatizado em viewport de celular, tablet, paisagem e desktop. O aceite de acessibilidade com leitor de tela e os aparelhos físicos ficam com a implantação. [Guia de configuração](SETUP.md)
+
+### Etapa 8.2 — Prisma, migrações e recuperação
+
+- **8.2A concluída com ressalvas.** CLI, Client e adapter-pg em 7.10.1. O Effect ainda gera um aviso alto na cadeia do CLI.
+- **8.2B concluída.** As nove migrações originais passaram em instalação limpa e em atualização incremental com registros legados. Três diferenças históricas de defaults estão descritas no [schema](DATABASE_SCHEMA.md).
+- **8.2C concluída.** Backup custom restaurado e comparado com o snapshot da origem. A aplicação consultou os dados restaurados. O [guia operacional](SETUP.md) descreve o ensaio. A liberação de produção depende da Etapa 8.1 e da infraestrutura.
 
 ## Fora do escopo da Etapa 4
 

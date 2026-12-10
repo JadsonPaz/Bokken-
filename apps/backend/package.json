@@ -10,13 +10,14 @@
     "build": "tsc",
     "typecheck": "tsc --noEmit",
     "start": "node dist/server.js",
-    "test": "node scripts/run-tests.mjs",
+    "test": "node --import tsx scripts/run-tests.mjs",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev"
   },
   "dependencies": {
     "@bokken/shared": "*",
-    "@prisma/client": "^6.3.0",
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
     "bcrypt": "6.0.0",
     "cors": "^2.8.5",
     "dotenv": "^16.4.7",
@@ -30,7 +31,7 @@
     "@types/express": "^4.17.21",
     "@types/jsonwebtoken": "^9.0.8",
     "@types/node": "^22.13.0",
-    "prisma": "^6.3.0",
+    "prisma": "7.10.1",
     "tsx": "^4.19.2",
     "typescript": "^5.7.3"
   }

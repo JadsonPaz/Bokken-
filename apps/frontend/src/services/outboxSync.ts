@@ -1,3 +1,4 @@
+import { request } from './api.js';
 import { outboxPushResponseSchema, type OutboxPushResult } from '@bokken/shared';
 import type { BokkenDatabase } from '../db/index.js';
 import { db } from '../db/index.js';
@@ -14,7 +15,6 @@ export type OutboxPushFetcher = (token: string, operations: unknown[]) => Promis
 const runningDatabases = new WeakSet<BokkenDatabase>();
 
 async function sendOutbox(token: string, operations: unknown[]): Promise<unknown> {
-  const { request } = await import('./api.js');
   return request<{ results: OutboxPushResult[] }>('/sync/push', {
     method: 'POST',
     body: JSON.stringify({ operations })
@@ -85,7 +85,7 @@ export async function pushPendingForActiveAccount(
         response = await fetchBatch(batch.token, batch.operations.map(toWireOperation));
       } catch (error) {
         await Promise.all(batch.operations.map(operation => transitionForActiveAccount(
-          operation.id, 'PROCESSING', 'PENDING_SYNC', { error: messageOf(error) }, database
+          operation.id, 'PROCESSING', 'PENDING_SYNC', { error: messageOf(error) }, database, batch.userId
         )));
         throw error;
       }
@@ -95,7 +95,7 @@ export async function pushPendingForActiveAccount(
       const results = parsedResponse.success ? parsedResponse.data.results : [];
       if (!parsedResponse.success || results.length !== requestedKeys.size || results.some(item => !requestedKeys.has(item.idempotencyKey))) {
         await Promise.all(batch.operations.map(operation => transitionForActiveAccount(
-          operation.id, 'PROCESSING', 'PENDING_SYNC', { error: 'Resposta inválida do servidor de sincronização.' }, database
+          operation.id, 'PROCESSING', 'PENDING_SYNC', { error: 'Resposta inválida do servidor de sincronização.' }, database, batch.userId
         )));
         throw new Error('Resposta inválida do servidor de sincronização.');
       }
@@ -104,17 +104,17 @@ export async function pushPendingForActiveAccount(
       for (const operation of batch.operations) {
         const item = byKey.get(operation.idempotencyKey);
         if (!item) {
-          await transitionForActiveAccount(operation.id, 'PROCESSING', 'PENDING_SYNC', { error: 'Operação não confirmada pelo servidor; será reenviada com a mesma chave.' }, database);
+          await transitionForActiveAccount(operation.id, 'PROCESSING', 'PENDING_SYNC', { error: 'Operação não confirmada pelo servidor; será reenviada com a mesma chave.' }, database, batch.userId);
           result.retryPending = true;
           continue;
         }
         if (item.status === 'SYNCED') {
-          if (await transitionForActiveAccount(operation.id, 'PROCESSING', 'SYNCED', {}, database)) result.operationsSynced++;
+          if (await transitionForActiveAccount(operation.id, 'PROCESSING', 'SYNCED', {}, database, batch.userId)) result.operationsSynced++;
         } else if (item.status === 'CONFLICT') {
-          await transitionForActiveAccount(operation.id, 'PROCESSING', 'CONFLICT', { error: item.error }, database);
+          await transitionForActiveAccount(operation.id, 'PROCESSING', 'CONFLICT', { error: item.error }, database, batch.userId);
           result.conflicts++;
         } else {
-          await transitionForActiveAccount(operation.id, 'PROCESSING', 'PENDING_SYNC', { error: item.error ?? 'Operação aguardando dependências anteriores.' }, database);
+          await transitionForActiveAccount(operation.id, 'PROCESSING', 'PENDING_SYNC', { error: item.error ?? 'Operação aguardando dependências anteriores.' }, database, batch.userId);
           result.retryPending = true;
         }
       }

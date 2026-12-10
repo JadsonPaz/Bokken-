@@ -1,8 +1,37 @@
-import React from 'react';
 import { useSync } from '../../context/SyncContext.js';
 import { RefreshCw, CheckCircle, WifiOff, AlertTriangle } from 'lucide-react';
 
-export const SyncStatusIndicator: React.FC = () => {
+const compactStates = {
+  idle: { label: 'Sincronizar conteúdos', color: 'text-slate-600', icon: RefreshCw },
+  syncing: { label: 'Sincronizando…', color: 'text-blue-700', icon: RefreshCw },
+  synced: { label: 'Sincronizado. Sincronizar novamente', color: 'text-emerald-700', icon: CheckCircle },
+  offline: { label: 'Dados locais. Reconectar', color: 'text-amber-700', icon: WifiOff },
+  error: { label: 'Falha na sincronização. Tentar novamente', color: 'text-rose-700', icon: AlertTriangle }
+};
+
+export const SyncStatusIndicator = ({ compactOnMobile = false }: { compactOnMobile?: boolean }) => {
+  const { syncStatus, syncNow, isSyncing } = useSync();
+  if (!compactOnMobile) return <FullSyncStatus />;
+
+  const { label, color, icon: Icon } = compactStates[syncStatus];
+  return (
+    <>
+      <button
+        type="button"
+        className={`sm:hidden grid place-items-center w-10 h-10 rounded-xl hover:bg-slate-100 ${color}`}
+        title={label}
+        aria-label={label}
+        disabled={isSyncing}
+        onClick={() => syncNow()}
+      >
+        <Icon aria-hidden="true" size={20} className={isSyncing ? 'animate-spin' : undefined} />
+      </button>
+      <div className="hidden sm:flex"><FullSyncStatus /></div>
+    </>
+  );
+};
+
+const FullSyncStatus = () => {
   const { syncStatus, syncNow, isSyncing, syncError } = useSync();
 
   if (syncStatus === 'syncing') {
@@ -22,7 +51,8 @@ export const SyncStatusIndicator: React.FC = () => {
         <button
           onClick={() => syncNow()}
           disabled={isSyncing}
-          className="ml-1 text-emerald-600 hover:text-emerald-800 opacity-70 group-hover:opacity-100 transition"
+          className="ml-1 inline-grid min-h-8 min-w-8 place-items-center text-emerald-600 hover:text-emerald-800 opacity-70 group-hover:opacity-100 transition"
+          aria-label="Sincronizar novamente agora"
           title="Sincronizar novamente agora"
         >
           <RefreshCw className="w-3 h-3" />

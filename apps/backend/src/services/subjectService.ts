@@ -1,6 +1,6 @@
 import { ISubjectRepository, PrismaSubjectRepository, CreateSubjectData, UpdateSubjectData } from '../repositories/subjectRepository.js';
 import { createSubjectSchema, updateSubjectSchema, SubjectWithCount, Subject } from '@bokken/shared';
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient } from '../generated/prisma/client.js';
 import { AppError } from '../utils/errors.js';
 
 export class SubjectService {

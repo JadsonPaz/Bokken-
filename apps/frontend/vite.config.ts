@@ -42,12 +42,13 @@ function appShellServiceWorker(): Plugin {
       collectPublicFiles(publicDirectory);
 
       const precacheUrls = [...files.keys()].sort();
+      const templatePath = resolve(config.root, 'pwa/sw-template.js');
+      const template = readFileSync(templatePath, 'utf8');
       const revision = createHash('sha256')
+        .update(template)
         .update(precacheUrls.map(url => `${url}:${createHash('sha256').update(files.get(url)!).digest('hex')}`).join('|'))
         .digest('hex')
         .slice(0, 16);
-      const templatePath = resolve(config.root, 'pwa/sw-template.js');
-      const template = readFileSync(templatePath, 'utf8');
       const source = template
         .replace('__CACHE_NAME__', `bokken-app-shell-${revision}`)
         .replace('__PRECACHE_URLS__', JSON.stringify(precacheUrls));

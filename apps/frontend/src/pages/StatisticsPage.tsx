@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { liveQuery } from 'dexie';
 import {
   accuracy,
@@ -20,7 +20,7 @@ import {
 } from '@bokken/shared';
 import { useAuth } from '../context/AuthContext.js';
 import { useSync } from '../context/SyncContext.js';
-import { SyncStatusIndicator } from '../components/content/SyncStatusIndicator.js';
+import { PageHeader } from '../components/ui/PageHeader.js';
 import { db } from '../db/index.js';
 import { fetchHistory, historyQuery, readStatistics } from '../services/statistics.js';
 
@@ -547,19 +547,13 @@ function Board({ userId, timezone }: { userId: string; timezone: string }) {
     Date.parse(filter.to) - Date.parse(filter.from) <= 366 * 86400000;
   const data = state?.snapshot;
   const result = data && summarize(data, filter);
-  const c = result?.total ?? emptyCounts(),
-    areas = result?.areas ?? [];
+  const c = result?.total ?? emptyCounts();
   const streak =
     data && regularity(summarize(data, { ...filter, from: '0001-01-01', to: today }).daily, today);
   return (
-    <main className="mx-auto max-w-6xl space-y-5 px-4 py-6 text-slate-800">
-      <Link className="underline" to="/">
-        Voltar aos focos
-      </Link>
-      <header className="flex flex-wrap justify-between gap-3">
-        <h1 className="text-3xl font-bold">Estatísticas de estudo</h1>
-        <SyncStatusIndicator />
-      </header>
+    <>
+      <PageHeader title="Estatísticas de estudo" width="max-w-6xl" />
+      <main className="mx-auto max-w-6xl space-y-5 px-4 py-6 text-slate-800">
       {(error || syncError) && <p role="alert">{error || syncError}</p>}
       {!state || !data ? (
         <p>Carregando estatísticas…</p>
@@ -688,26 +682,6 @@ function Board({ userId, timezone }: { userId: string; timezone: string }) {
                       ]}
                     />
                   </section>
-                  <section className={surface}>
-                    <h2 className="text-xl font-semibold">Flashcards</h2>
-                    <p>{reviews(c)} revisões no período.</p>
-                    {data.asOf ? (
-                      <>
-                        <h3>Estado do catálogo na última sincronização</h3>
-                        <Indicators
-                          values={[
-                            ['Novas', totals(areas, 'fresh')],
-                            ['Dominadas', totals(areas, 'mastered')],
-                            ['Em aprendizagem', totals(areas, 'learning')],
-                            ['Pendentes', totals(areas, 'pending')],
-                            ['Atrasadas', totals(areas, 'overdue')]
-                          ]}
-                        />
-                      </>
-                    ) : (
-                      <p>Sincronize para consultar o catálogo oficial.</p>
-                    )}
-                  </section>
                   {streak && (
                     <section className={surface}>
                       <h2 className="text-xl font-semibold">Regularidade até hoje</h2>
@@ -770,7 +744,8 @@ function Board({ userId, timezone }: { userId: string; timezone: string }) {
           )}
         </>
       )}
-    </main>
+      </main>
+    </>
   );
 }
 export function StatisticsPage() {

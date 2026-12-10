@@ -44,3 +44,29 @@ O estado de `location.state.from` é tratado como entrada não confiável. O ret
 - O build passou com dois avisos do Rollup sobre comentários `@__PURE__` dentro dos módulos publicados do Zod 4; o Rollup remove esses comentários e conclui o bundle sem falha.
 
 Não foram aplicadas migrações, alterados schemas/bancos ou iniciada a subetapa 5.3.
+
+## Histórico da Etapa 8.2A — decisão de atualização em 4 de dezembro de 2026
+
+Conferidos os manifests, o lockfile e a árvore instalada. O backend usa Prisma CLI e Client 6.19.3. Essa é a última versão estável publicada da série 6. O CLI depende de `@prisma/config@6.19.3`, que exige exatamente `deepmerge-ts@7.1.5` e `effect@3.21.0`. As primeiras correções são 8.0.0 e 3.22.1, respectivamente. O frontend resolve Vite 6.4.5 e Terser 5.51.4. [Aviso deepmerge-ts](https://github.com/advisories/GHSA-ggr8-5vv4-36mx) · [Aviso Effect](https://github.com/advisories/GHSA-7589-6fvf-x4pw)
+
+| Escopo npm audit | Altas | Código de saída |
+|---|---:|---:|
+| Monorepo | 4 | 1 |
+| Monorepo com --omit=dev | 4 | 1 |
+| Backend | 4 | 1 |
+| Frontend | 0 | 0 |
+| Shared | 0 | 0 |
+
+Os quatro nós afetados são Prisma CLI, configuração e as duas dependências transitivas. O Client declara o CLI como peer opcional. O caminho observado é o de configuração do CLI, e as entradas HTTP do aplicativo são validadas por Zod. O uso de configuração e scripts confiáveis reduz a exposição operacional.
+
+Para avaliar a próxima major, foi resolvido um lockfile mínimo em diretório temporário, sem executar scripts nem alterar as dependências do projeto. Com CLI, Client e adapter-pg 7.10.1, a configuração publicada usa deepmerge-ts 8.0.2 e Effect 3.20.0. O audit desse candidato retornou código 1, com três entradas altas referentes ao aviso do Effect. A mudança de major corrige apenas uma das duas causas. Reavaliar as versões oficiais antes de adotar um candidato.
+
+Caso o proprietário aprove a migração, alinhar as versões no manifesto do backend e no lockfile, configurar explicitamente a URL no prisma.config.ts, ajustar o gerador e a saída no schema.prisma e atualizar consumidores do Client gerado em src, scripts, testes e no teste de navegador. Configurar o adapter PostgreSQL no cliente compartilhado e nas conexões isoladas de teste. Conferir pool, TLS e seleção do schema em cada conexão. O Node local 22.13.0 atende à faixa de engines declarada pelo candidato. A atualização de ferramentas, por si só, não requer DDL nem reescrita das nove migrações SQL. Verificar essa premissa por comparação de schema, migrações e regressões PostgreSQL. [Guia oficial de migração](https://www.prisma.io/docs/guides/upgrade-prisma-orm/v7)
+
+O proprietário autorizou posteriormente a migração e o aviso residual.
+
+## Resultado da Etapa 8.2A
+
+O projeto passou de Prisma CLI e Client 6.19.3 para CLI, Client e adapter-pg 7.10.1, com pg 8.23.1 e pg-pool 3.14.0. O CLI resolve @prisma/config 7.10.1, que fixa deepmerge-ts 8.0.2 e Effect 3.20.0. A primeira versão corrigida do Effect é 3.22.1, fora da versão exata declarada. Nenhum override foi aplicado.
+
+As auditorias do monorepo, com --omit=dev e do backend passaram de quatro para três nós de severidade alta e retornam código 1. São o Effect e os seus dependentes @prisma/config e prisma. Frontend e shared retornam zero apontamentos, código 0. O Terser permanece em 5.51.4. O caminho identificado é a configuração do CLI. Restringir scripts e configurações de migração a fontes confiáveis e acompanhar uma versão oficial compatível com a correção. [Aviso do Effect](https://github.com/advisories/GHSA-7589-6fvf-x4pw)

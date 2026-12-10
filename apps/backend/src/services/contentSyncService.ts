@@ -1,4 +1,4 @@
-import { ContentSyncEntityType, ContentSyncOperation } from '@prisma/client';
+import { ContentSyncEntityType, ContentSyncOperation } from '../generated/prisma/client.js';
 import {
   contentSyncPageSchema,
   type ContentSyncChange,
@@ -8,7 +8,7 @@ import {
   type SyncedSubject
 } from '@bokken/shared';
 import { IContentSyncRepository, PrismaContentSyncRepository, ContentSyncRecord } from '../repositories/contentSyncRepository.js';
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient } from '../generated/prisma/client.js';
 import { AppError } from '../utils/errors.js';
 import { decodeContentSyncCursor, encodeContentSyncCursor } from './contentSyncCursor.js';
 

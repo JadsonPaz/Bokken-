@@ -1,3 +1,4 @@
+import { request } from './api.js';
 import { contentSyncPageSchema, type ContentSyncPage } from '@bokken/shared';
 import { ActiveAccountChangedError, applyContentSyncPageForActiveAccount } from '../db/contentSync.js';
 import { db, type BokkenDatabase } from '../db/index.js';
@@ -5,7 +6,6 @@ import { db, type BokkenDatabase } from '../db/index.js';
 export type ContentSyncPageFetcher = (token: string, cursor: string | null, limit: number) => Promise<unknown>;
 
 async function fetchContentPage(token: string, cursor: string | null, limit: number): Promise<unknown> {
-  const { request } = await import('./api.js');
   const params = new URLSearchParams({ limit: String(limit) });
   if (cursor) params.set('cursor', cursor);
   return request<unknown>(`/sync/content?${params.toString()}`, { method: 'GET' }, token);

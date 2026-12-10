@@ -7,7 +7,7 @@ import { InMemoryFocusRepository } from '../repositories/focusRepository.js';
 import { InMemorySubjectRepository } from '../repositories/subjectRepository.js';
 import { InMemoryQuestionRepository } from '../repositories/questionRepository.js';
 import { QuestionType, createQuestionSchema, updateQuestionSchema, createQuestionSnapshot, questionAttemptSchema } from '@bokken/shared';
-import { Focus } from '@prisma/client';
+import { Focus } from '../generated/prisma/client.js';
 
 // ---- Helper: constrói um objeto Focus compatível com o tipo Prisma ----
 function makeFocusObject(

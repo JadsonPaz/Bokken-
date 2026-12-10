@@ -9,7 +9,7 @@ import { FocusForm } from '../components/content/FocusForm.js';
 import { SyncStatusIndicator } from '../components/content/SyncStatusIndicator.js';
 import { Modal } from '../components/ui/Modal.js';
 import {
-  BookOpen, LogOut, Wifi, WifiOff, Plus, Pencil, Trash2,
+  BookOpen, LogOut, Play, ChartColumnIncreasing, Plus, Pencil, Trash2,
   FolderKanban, ChevronRight, Layers, HelpCircle, Loader2, Cloud
 } from 'lucide-react';
 import { APP_NAME } from '@bokken/shared';
@@ -109,37 +109,31 @@ export const DashboardPage: React.FC = () => {
     <div className="min-h-screen bg-bokken-surface-soft flex flex-col">
       {/* Header */}
       <header className="border-b border-slate-200 bg-white/80 backdrop-blur-sm sticky top-0 z-10">
-        <div className="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-bokken-navy flex items-center justify-center text-white shadow-sm">
+        <div className="max-w-5xl mx-auto px-3 sm:px-4 min-h-16 py-2 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+            <div className="w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-xl bg-bokken-navy flex items-center justify-center text-white shadow-sm">
               <BookOpen className="w-5 h-5" />
             </div>
-            <div>
-              <h1 className="font-bold text-lg text-bokken-navy tracking-tight">{APP_NAME}</h1>
-              <span className="text-xs text-slate-500 font-medium">Painel do Estudante</span>
+            <div className="min-w-0">
+              <h1 className="font-bold text-base sm:text-lg text-bokken-navy tracking-tight">{APP_NAME}</h1>
+              <div className="flex items-center gap-2 text-[11px] sm:text-xs font-medium">
+                <span className="text-slate-500">Painel do Estudante</span>
+                <span className={isOnline ? 'text-emerald-700' : 'text-amber-800'}>
+                  <span aria-hidden="true" className="inline-block w-1.5 h-1.5 mr-1 align-middle rounded-full bg-current" />
+                  {isOnline ? 'Online' : 'Offline'}
+                </span>
+              </div>
             </div>
           </div>
-
-          <div className="flex items-center gap-3">
-            {/* Indicador de Sincronização */}
-            <SyncStatusIndicator />
-
-            {/* Status de Conectividade */}
-            <div className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border ${
-              isOnline ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-amber-50 text-amber-800 border-amber-200'
-            }`}>
-              {isOnline
-                ? <><Wifi className="w-3.5 h-3.5 text-emerald-600" /><span>Online</span></>
-                : <><WifiOff className="w-3.5 h-3.5 text-amber-600" /><span>Modo Offline</span></>
-              }
-            </div>
-
+          <div className="flex shrink-0 items-center gap-1 sm:gap-3">
+            <SyncStatusIndicator compactOnMobile />
             <button
               onClick={logout}
               title="Sair da conta"
-              className="p-2 rounded-xl text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition"
+              aria-label="Sair da conta"
+              className="grid place-items-center w-10 h-10 rounded-xl text-slate-600 hover:text-slate-800 hover:bg-slate-100 transition"
             >
-              <LogOut className="w-4 h-4" />
+              <LogOut className="w-[18px] h-[18px]" />
             </button>
           </div>
         </div>
@@ -161,11 +155,16 @@ export const DashboardPage: React.FC = () => {
         <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
           <p className="text-sm text-slate-500">Bem-vindo de volta,</p>
           <h2 className="text-2xl font-bold text-slate-900 mt-0.5">{user?.name}</h2>
-          <Link to="/estatisticas" className="inline-flex mr-3 underline text-bokken-pine">Estatísticas</Link>
-          <Link to="/flashcards" className="inline-flex mr-3 rounded-xl bg-bokken-pine px-4 py-2 text-sm font-semibold text-white">Flashcards</Link>
-          <Link to="/quiz" className="inline-flex mt-4 px-4 py-2 rounded-xl bg-bokken-pine text-white text-sm font-semibold hover:opacity-95 transition">
-            Iniciar quiz
-          </Link>
+          <div className="mt-5 grid grid-cols-2 gap-2.5 sm:gap-3 max-w-md">
+            <Link to="/quiz" className="flex items-center justify-center gap-1.5 sm:gap-2 min-h-11 rounded-xl bg-bokken-pine text-white text-sm font-semibold shadow-sm hover:bg-bokken-pine-light transition">
+              <Play aria-hidden="true" className="w-4 h-4 fill-current" />
+              Iniciar quiz
+            </Link>
+            <Link to="/estatisticas" className="flex items-center justify-center gap-1.5 sm:gap-2 min-h-11 rounded-xl border border-slate-300 bg-white text-bokken-navy text-sm font-semibold shadow-sm hover:bg-slate-50 transition">
+              <ChartColumnIncreasing aria-hidden="true" className="w-[18px] h-[18px]" />
+              Estatísticas
+            </Link>
+          </div>
         </div>
 
         {/* Focos */}
@@ -229,7 +228,7 @@ export const DashboardPage: React.FC = () => {
                       <h3 className="font-semibold text-slate-900 text-sm leading-tight">{focus.name}</h3>
                     </div>
                     {!isUsingLocalData && (
-                      <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition shrink-0">
+                      <div className="flex gap-1 sm:opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition shrink-0">
                         <button
                           onClick={() => setEditFocus(focus)}
                           className="p-1.5 text-slate-400 hover:text-bokken-navy hover:bg-blue-50 rounded-lg transition"

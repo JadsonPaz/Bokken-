@@ -1,7 +1,8 @@
+import { createClient } from '../db/createClient.js';
 import { after, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import express from 'express';
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient } from '../generated/prisma/client.js';
 import { QuestionType } from '@bokken/shared';
 import { createSrsRouter } from '../routes/srs.js';
 import { errorHandler } from '../middlewares/errorHandler.js';
@@ -38,7 +39,7 @@ describe('SRS backend — integração PostgreSQL', { skip: !databaseUrl }, () =
     assert.equal(url.pathname.replace(/^\//, ''), 'bokken_quiz_test', 'Integração SRS permite somente bokken_quiz_test.');
     assert.equal(url.hostname, '127.0.0.1', 'Host de teste PostgreSQL autorizado: 127.0.0.1.');
     assert.equal(url.port, '5433', 'Porta publicada de teste PostgreSQL autorizada: 5433.');
-    db = new PrismaClient({ datasources: { db: { url: databaseUrl } } });
+    db = createClient(databaseUrl);
     await db.$connect();
     const [target] = await db.$queryRaw<Array<{ database: string; host: string; port: number }>>`SELECT current_database() AS database, inet_server_addr()::text AS host, inet_server_port() AS port`;
     assert.equal(target.database, 'bokken_quiz_test');

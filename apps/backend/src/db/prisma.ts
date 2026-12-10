@@ -1,8 +1,5 @@
-import '../config/env.js';
-import { PrismaClient } from '@prisma/client';
+import { env } from '../config/env.js';
+import { createClient } from './createClient.js';
 
-export const prisma = new PrismaClient({
-  log: process.env.NODE_ENV === 'development' ? ['query', 'error', 'warn'] : ['error']
-});
-
+export const prisma = createClient(env.DATABASE_URL);
 export default prisma;

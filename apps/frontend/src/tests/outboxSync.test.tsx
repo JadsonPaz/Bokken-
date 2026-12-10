@@ -7,6 +7,8 @@ import { BokkenDatabase, type LocalSession } from '../db/index.js';
 import { createOperationId, enqueueForActiveAccount, recoverStaleProcessingForActiveAccount } from '../db/outbox.js';
 import { pushPendingForActiveAccount } from '../services/outboxSync.js';
 
+import { reconcileSession } from '../db/sessionValidation.js';
+
 const databases: BokkenDatabase[] = [];
 function makeDatabase() {
   const database = new BokkenDatabase(`BokkenOutboxSync-${crypto.randomUUID()}`);
@@ -133,4 +135,34 @@ describe('Push durável da outbox', () => {
     assert.equal(replay.operationsSynced, 1);
     assert.equal((await database.outbox.get([userA, id]))?.status, 'SYNCED');
   });
+});
+
+it('preserva a sessão atual após validações tardias da sessão anterior', async () => {
+  const db = makeDatabase();
+  const previous = localSession(crypto.randomUUID());
+  const next = localSession(previous.userId, 'renewed');
+  await db.session.put(next);
+  await reconcileSession(previous, null, db);
+  assert.deepEqual(await db.session.get('active_session'), next);
+  await db.session.delete('active_session');
+  await reconcileSession(previous, previous.user, db);
+  assert.equal(await db.session.count(), 0);
+});
+
+it('vincula a confirmação ao proprietário do lote mesmo com IDs locais iguais', async () => {
+  const db = makeDatabase();
+  const a = localSession(crypto.randomUUID());
+  const b = localSession(crypto.randomUUID());
+  const id = createOperationId();
+  await db.session.put(a);
+  await enqueueForActiveAccount({id, idempotencyKey:id, operation:'COMPLETE_SESSION', sessionId:crypto.randomUUID()}, db);
+  const result = await pushPendingForActiveAccount(async () => {
+    const row = await db.outbox.get([a.userId,id]);
+    assert.ok(row);
+    await db.session.put(b);
+    await db.outbox.put({...row, userId:b.userId});
+    return {results:[{idempotencyKey:id, status:'SYNCED', result:{}, error:null}]};
+  }, db);
+  assert.equal(result.operationsSynced, 0);
+  assert.equal((await db.outbox.get([b.userId,id]))?.status, 'PROCESSING');
 });

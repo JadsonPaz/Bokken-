@@ -5,8 +5,6 @@ interface RateLimitRecord {
   resetAt: number;
 }
 
-const ipAttempts = new Map<string, RateLimitRecord>();
-
 interface RateLimiterOptions {
   windowMs: number;
   maxAttempts: number;
@@ -16,13 +14,19 @@ interface RateLimiterOptions {
 export function createRateLimiter(options: RateLimiterOptions) {
   const { windowMs, maxAttempts, message = 'Muitas tentativas. Tente novamente mais tarde.' } = options;
 
+  const ipAttempts = new Map<string, RateLimitRecord>();
+  let nextCleanup = 0;
   return (req: Request, res: Response, next: NextFunction): void => {
     const ip = req.ip || req.socket.remoteAddress || 'unknown';
     const now = Date.now();
 
+    if (now >= nextCleanup) {
+      for (const [key, value] of ipAttempts) if (value.resetAt <= now) ipAttempts.delete(key);
+      nextCleanup = now + windowMs;
+    }
     const record = ipAttempts.get(ip);
 
-    if (!record || now > record.resetAt) {
+    if (!record || now >= record.resetAt) {
       ipAttempts.set(ip, {
         count: 1,
         resetAt: now + windowMs
@@ -33,6 +37,7 @@ export function createRateLimiter(options: RateLimiterOptions) {
 
     if (record.count >= maxAttempts) {
       const waitSeconds = Math.ceil((record.resetAt - now) / 1000);
+      res.set('Retry-After', String(waitSeconds));
       res.status(429).json({
         error: message,
         retryAfterSeconds: waitSeconds

@@ -72,7 +72,7 @@ export const RegisterPage: React.FC = () => {
       <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
         <div className="bg-white py-8 px-6 shadow-sm border border-slate-200 rounded-2xl sm:px-10">
           {errorMessage && (
-            <div className="mb-6 p-4 rounded-xl bg-bokken-error-light border border-bokken-error-border flex items-start gap-3">
+            <div role="alert" className="mb-6 p-4 rounded-xl bg-bokken-error-light border border-bokken-error-border flex items-start gap-3">
               <AlertCircle className="w-5 h-5 text-bokken-error shrink-0 mt-0.5" />
               <div className="text-sm text-red-800 font-medium">{errorMessage}</div>
             </div>

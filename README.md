@@ -1,6 +1,6 @@
 # Bokken Estudos
 
-> Plataforma pessoal de estudos com quizzes e flashcards por repetição espaçada. O app pode ser instalado e reaberto offline após o primeiro acesso online.
+> Plataforma pessoal de estudos com quizzes. O app pode ser instalado e reaberto offline após o primeiro acesso online.
 
 ---
 
@@ -43,8 +43,12 @@ Consulte os documentos detalhados na pasta `docs/`:
 
 ## 🚀 Estado do Desenvolvimento
 
-As Etapas 1, 2, 3, 3.1 e 4 estão concluídas. A Etapa 3 oferece CRUD de focos, matérias e perguntas, isolamento por usuário e preservação de snapshots históricos. A Etapa 4 oferece quiz online com manifesto e snapshots por sessão; testes automatizados, integração PostgreSQL e fluxos manuais foram validados pelo proprietário. O catálogo sincronizado, as sessões de quiz preparadas e os flashcards funcionam offline. Em Flashcards, prepare os cartões online, selecione o foco, a matéria e a situação desejada e inicie a revisão. A sessão pode ser retomada no mesmo dispositivo. A reconexão envia as avaliações para confirmação pelo servidor.
+As Etapas 1, 2, 3, 3.1 e 4 estão concluídas. A Etapa 3 oferece CRUD de focos, matérias e perguntas, isolamento por usuário e preservação de snapshots históricos. A Etapa 4 oferece quiz online com manifesto e snapshots por sessão; testes automatizados, integração PostgreSQL e fluxos manuais foram validados pelo proprietário. O catálogo sincronizado e as sessões de quiz preparadas funcionam offline. Acesse **Iniciar quiz** no painel para estudar.
 
 No painel **Estatísticas**, consulte quizzes e flashcards por período, foco e matéria. O calendário mensal ou anual permite abrir o detalhe de cada dia. As consultas offline usam a última sincronização e identificam as atividades locais posteriores.
 
-Consulte o [roadmap](docs/ROADMAP.md) para os critérios e escopo das próximas etapas.
+Para instalar e executar o projeto, siga o [guia de configuração](docs/SETUP.md). A API exige banco e segredo JWT explícitos. O Compose local publica PostgreSQL em 127.0.0.1:5433.
+
+A auditoria da Etapa 8 identificou um arquivo compactado versionado com arquivos de ambiente e avisos na cadeia do Prisma. A liberação depende do tratamento desses itens pelo responsável. [Roadmap](docs/ROADMAP.md)
+
+A Etapa 8.2 validou o Prisma 7.10.1, as nove migrações e a recuperação do banco de testes em destino separado. O aviso residual do Effect está no [relatório de dependências](docs/DEPENDENCY_SECURITY.md). O [guia operacional](docs/SETUP.md) descreve a geração do Client, o backup e a conferência da restauração.

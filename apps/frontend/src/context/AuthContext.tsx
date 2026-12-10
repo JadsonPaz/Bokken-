@@ -1,5 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { SafeUser, AuthResponse } from '@bokken/shared';
+import { liveQuery } from 'dexie';
+import { reconcileSession } from '../db/sessionValidation.js';
 import { db } from '../db/index.js';
 import { request, ApiError } from '../services/api.js';
 
@@ -35,48 +37,28 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     };
   }, []);
 
-  // Inicialização da sessão com persistência segura no IndexedDB (Dexie)
+  // IndexedDB changes also reach other tabs. Keep the profile and credential paired.
   useEffect(() => {
-    async function restoreSession() {
-      try {
-        const localSession = await db.session.get('active_session');
-
-        if (localSession && localSession.token && localSession.user) {
-          // Permite entrada imediata com dados locais (suporte 100% offline)
-          setUser(localSession.user);
-          setToken(localSession.token);
-
-          // Se estiver online, valida/revalida com o servidor em segundo plano
-          if (navigator.onLine) {
-            try {
-              const res = await request<{ user: SafeUser }>('/auth/me', { method: 'GET' }, localSession.token);
-              setUser(res.user);
-              // Atualiza cache local com os dados atualizados
-              await db.session.put({
-                ...localSession,
-                user: res.user,
-                savedAt: Date.now()
-              });
-            } catch (err: any) {
-              if (err instanceof ApiError && err.status === 401) {
-                // Token expirou ou foi invalidado no servidor
-                await db.session.delete('active_session');
-                setUser(null);
-                setToken(null);
-              }
-              // Se foi erro de rede (status 0), mantém o estado offline sem deslogar!
-            }
-          }
-        }
-      } catch (err) {
-        console.error('Falha ao restaurar sessão local:', err);
-      } finally {
+    let checkedToken: string | null = null;
+    const sub = liveQuery(() => db.session.get('active_session')).subscribe({
+      next: session => {
+        const active = session && session.user.id === session.userId ? session : undefined;
+        setUser(active?.user ?? null);
+        setToken(active?.token ?? null);
         setIsLoading(false);
-      }
-    }
-
-    restoreSession();
-  }, []);
+        if (active && navigator.onLine && checkedToken !== active.token) {
+          checkedToken = active.token;
+          void request<{ user: SafeUser }>('/auth/me', { method: 'GET' }, active.token)
+            .then(result => reconcileSession(active, result.user))
+            .catch(async error => {
+              if (error instanceof ApiError && error.status === 401) await reconcileSession(active, null);
+            }).catch(() => console.error('Falha ao persistir a validação da sessão.'));
+        } else if (!active) checkedToken = null;
+      },
+      error: () => { setUser(null); setToken(null); setIsLoading(false); }
+    });
+    return () => sub.unsubscribe();
+  }, [isOnline]);
 
   const login = async (credentials: { email: string; password: string }) => {
     const response = await request<AuthResponse>('/auth/login', {
@@ -121,9 +103,16 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   };
 
   const logout = async () => {
-    await db.session.delete('active_session');
-    setUser(null);
-    setToken(null);
+    const removed = await db.transaction('rw', db.session, async () => {
+      const current = await db.session.get('active_session');
+      if (!current || current.token !== token || current.userId !== user?.id) return false;
+      await db.session.delete('active_session');
+      return true;
+    });
+    if (removed) {
+      setUser(null);
+      setToken(null);
+    }
   };
 
   return (

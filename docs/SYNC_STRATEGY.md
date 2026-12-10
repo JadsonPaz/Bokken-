@@ -20,7 +20,7 @@
 - `AuthContext` restaura a sessão local mesmo sem rede. A validação com `/auth/me` ocorre quando `navigator.onLine` informa online; esse sinal não garante que a API esteja acessível nem que o JWT continue válido. `SyncProvider` aguarda o término da restauração e fixa o `userId` durante cada rodada paginada.
 - Logout remove apenas `active_session`. Conteúdo e outbox ficam segregados por `userId`; o push usa o token obtido na mesma transação da reclamação e transições locais só alteram a conta ainda ativa.
 - `DashboardPage`, `FocusPage` e `SubjectPage` tentam os endpoints online e recorrem às consultas Dexie filtradas por `userId` em caso de falha. O fallback de catálogo é somente leitura e exclui gabaritos, explicações e respostas esperadas. Sessões preparadas online podem ser retomadas offline; o manifesto e o progresso são persistidos no Dexie, e o pacote separado de correção é validado antes do uso.
-- O manifest e os ícones estão em `apps/frontend/public`; o build de produção gera e registra `sw.js`. O precache lista somente HTML, JS, CSS e assets estáticos necessários; navegações usam `/index.html` como fallback quando a rede falha. `index.html` não depende de Google Fonts. O registro é desativado em desenvolvimento.
+- O manifest e os ícones estão em `apps/frontend/public`; o build de produção gera e registra `sw.js`. O precache lista somente HTML, JS, CSS e assets estáticos necessários; navegações usam o `/index.html` da versão instalada, com rede como alternativa se a entrada faltar. `index.html` não depende de Google Fonts. O registro é desativado em desenvolvimento.
 
 ## Arquitetura do MVP implementada
 
@@ -32,7 +32,7 @@ O JWT continua armazenado em IndexedDB sem criptografia e acessível ao JavaScri
 
 ### App shell e PWA
 
-**Implementado na subetapa 5.2:** Vite gera manifest, ícones e Service Worker. O precache inclui o HTML, bundles JS/CSS, manifest, favicon e ícones; navegações usam o HTML da SPA como fallback. A lista de arquivos é explícita e calculada para cada build. O worker não atende chamadas `/api/`, requisições com `Authorization` nem armazena respostas dinâmicas. Atualizações aguardam ação explícita do usuário; após ativar a nova versão, o controller muda e a página recarrega. O primeiro acesso requer rede. O service worker disponibiliza somente o app shell; conteúdo e sessões offline ficam no IndexedDB.
+**Implementado na subetapa 5.2:** Vite gera manifest, ícones e Service Worker. O precache inclui o HTML, bundles JS/CSS, manifest, favicon e ícones; navegações usam o HTML da versão instalada. A lista de arquivos é explícita e calculada para cada build. O worker não atende chamadas `/api/`, requisições com `Authorization` nem armazena respostas dinâmicas. Atualizações aguardam ação explícita do usuário; após ativar a nova versão, o controller muda e a página recarrega. O primeiro acesso requer rede. O service worker disponibiliza somente o app shell; conteúdo e sessões offline ficam no IndexedDB.
 
 ### Conteúdo e cursor incremental — implementado na subetapa 5.3
 
@@ -68,7 +68,7 @@ Editar ou excluir logicamente a questão original depois da preparação não mu
 
 **Decisão aprovada:** correção imediata offline em pacote específico da sessão. Criptografia local não é tratada como proteção contra o proprietário do dispositivo; PostgreSQL permanece fonte de verdade do resultado oficial.
 
-Na preparação de flashcards (Parte 2A), a fonte de conteúdo é `QuestionRevision`, independente de quiz. Cada versão mantém apresentação e correção em colunas JSONB separadas; o feed de conteúdo continua sem gabaritos. A migração inicial cria revisão 1 para todas as perguntas existentes. Revisões SRS futuras devem apontar ao ID imutável da versão apresentada.
+Na preparação de flashcards (Parte 2A), a fonte de conteúdo é `QuestionRevision`, independente de quiz. Cada versão mantém apresentação e correção em colunas JSONB separadas; o feed de conteúdo continua sem gabaritos. A migração inicial cria revisão 1 para todas as perguntas existentes. As revisões SRS apontam ao ID imutável da versão apresentada.
 ### Outbox, idempotência e push
 
 **Implementado na Fase C:** `POST /api/sync/push`, `QuizOperationReceipt`, schemas estritos compartilhados e processamento sequencial da outbox no cliente. Resposta, pulo e conclusão offline são registrados atomicamente com progresso local e outbox na Fase D.
@@ -131,3 +131,5 @@ O SyncContext atualiza o resumo depois dos pushes e do pull existentes. Dexie v6
 A mesma leitura PostgreSQL que calcula os totais verifica os UUIDs pendentes informados pelo dispositivo. Uma chave já aceita não volta a entrar como provisória, mesmo se a resposta anterior se perdeu. Quiz e SRS usam espaços de identidade separados. O cliente registra as ordens máximas de ambas as filas ao instalar o snapshot. Só acrescenta atividades posteriores ou chaves conferidas como ausentes. Operações em conflito, operações que chegaram durante a leitura e chaves além do lote de 2.000 aguardam conferência quando sua inclusão é incerta. A atualização seguinte substitui os totais. Logout e troca de conta preservam os registros de seus respectivos proprietários.
 
 O push de quiz envia studiedAt a partir de createdAt da operação persistida, inclusive para filas locais criadas antes da Etapa 7. O backend valida o horário contra a criação do item ou sessão e o relógio do servidor, com tolerância de cinco minutos. A primeira aplicação grava o instante e o dia civil. O reenvio usa o recibo original. Clientes antigos sem o campo mantêm a semântica anterior. Operações antigas já confirmadas podem ter apenas a data de processamento registrada e não permitem recuperar retroativamente o horário real. O histórico de flashcards sempre usa reviewedAt para atividade e conserva a política de agendamento da Etapa 6.
+
+O push do quiz verifica a identidade da conta que originou o lote dentro da mesma transação Dexie que confirma, devolve à fila ou registra o conflito. Uma resposta que chega depois da troca de conta deixa o registro original em processamento até a recuperação do lease. O mesmo UUID em outra conta permanece independente.

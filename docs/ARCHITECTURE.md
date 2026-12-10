@@ -148,3 +148,15 @@ A rota protegida `/estatisticas` oferece visão geral, evolução diária, calen
 - Uma sequência é uma série de datas civis consecutivas com atividade. A sequência atual pode terminar hoje ou ontem. A maior sequência e o total de dias ativos usam todo o histórico da área. A semana começa na segunda-feira. Os indicadores de regularidade e o catálogo indicam explicitamente seus horizontes próprios.
 - Tentativas usam clientStudyDate gravada. Revisões usam reviewedAt no fuso IANA do perfil. Sessões e pulos usam seus instantes no mesmo fuso. A data civil não depende do fuso do processo PostgreSQL ou Node. Os nomes de áreas refletem o catálogo disponível, os enunciados de quiz vêm dos snapshots e os de SRS da versão imutável.
 - DailyStudyLog contém somente totais diários de quiz, sem identidade das atividades ou recortes por versão e matéria. Os relatórios derivam dos registros de origem em SQL. O modelo PostgreSQL permanece compatível com as nove migrações existentes.
+
+## Sessão e perímetro HTTP
+
+O cliente envia o JWT no cabeçalho Authorization. O IndexedDB mantém o token entre reaberturas e permite acesso aos dados previamente preparados sem rede. Scripts executados na mesma origem e o proprietário do perfil do navegador podem ler esse material. A separação por usuário previne mistura acidental nos fluxos da aplicação. A validação online de /auth/me só altera a sessão que iniciou o pedido, e mudanças na sessão persistida são observadas nas abas abertas.
+
+O logout remove a sessão ativa local e preserva filas por conta. Um token copiado continua válido até expirar ou a chave de assinatura mudar. Reduzir a validade exige reautenticação online mais frequente para sincronizar. Para revogação por sessão, uma alternativa é manter refresh tokens rotativos no servidor e cookie HttpOnly/Secure, com proteção CSRF e regra explícita de desbloqueio offline. A escolha exige decisão de produto e testes de migração de sessões.
+
+Express limita JSON a 100 kB, valida entradas via Zod e protege a API com no-store. A origem do frontend em produção deve ser HTTPS explícita. Focos, matérias, quiz, flashcards e estatísticas são rotas carregadas sob demanda.
+
+## Acesso ao PostgreSQL com Prisma 7
+
+O CLI lê apps/backend/prisma.config.ts, também exposto pela configuração da raiz. O schema gera TypeScript ESM em src/generated/prisma, compilado com o backend. A fábrica src/db/createClient.ts recebe uma URL explícita por instância e usa PrismaPg. Seleciona o mesmo schema nas queries geradas e no search_path das conexões de SQL bruto. O pool usa por padrão 10 conexões e 5 segundos para adquirir ou conectar. Os parâmetros connection_limit e connect_timeout (segundos) permitem ajuste. As opções TLS da URL são processadas pelo driver pg. O ensaio local não certifica a configuração TLS de produção.

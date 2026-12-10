@@ -97,7 +97,8 @@ export async function transitionForActiveAccount(
   expected: LocalOutboxStatus,
   next: LocalOutboxStatus,
   details: { error?: string | null } = {},
-  database: BokkenDatabase = db
+  database: BokkenDatabase = db,
+  expectedUserId?: string
 ): Promise<boolean> {
   if (!ALLOWED_TRANSITIONS[expected].includes(next)) {
     throw new Error(`Transição inválida da outbox: ${expected} -> ${next}.`);
@@ -105,7 +106,7 @@ export async function transitionForActiveAccount(
 
   return database.transaction('rw', database.session, database.outbox, async () => {
     const activeSession = await database.session.get('active_session');
-    if (!activeSession?.userId) return false;
+    if (!activeSession?.userId || (expectedUserId && activeSession.userId !== expectedUserId)) return false;
 
     const key: [string, string] = [activeSession.userId, operationId];
     const current = await database.outbox.get(key);

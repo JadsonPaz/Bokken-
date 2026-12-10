@@ -15,7 +15,9 @@ export function generateToken(payload: TokenPayload): string {
 
 export function verifyToken(token: string): TokenPayload | null {
   try {
-    return jwt.verify(token, env.JWT_SECRET) as TokenPayload;
+    const claims = jwt.verify(token, env.JWT_SECRET, { algorithms: ['HS256'] });
+    if (typeof claims === 'string' || typeof claims.userId !== 'string' || !claims.userId || typeof claims.email !== 'string' || typeof claims.exp !== 'number') return null;
+    return { ...claims, userId: claims.userId, email: claims.email };
   } catch {
     return null;
   }

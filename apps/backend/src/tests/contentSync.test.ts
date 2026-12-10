@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { ContentSyncEntityType, ContentSyncOperation } from '@prisma/client';
+import { ContentSyncEntityType, ContentSyncOperation } from '../generated/prisma/client.js';
 import { ZodError } from 'zod';
 import { QuestionType } from '@bokken/shared';
 import { ContentSyncRecord, IContentSyncRepository } from '../repositories/contentSyncRepository.js';

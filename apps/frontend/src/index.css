@@ -7,3 +7,10 @@
     @apply bg-bokken-surface-soft text-bokken-navy font-sans antialiased;
   }
 }
+
+@layer base {
+  :focus-visible {
+    outline: 3px solid #12614b;
+    outline-offset: 2px;
+  }
+}

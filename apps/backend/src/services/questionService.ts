@@ -1,6 +1,6 @@
 import { IQuestionRepository, PrismaQuestionRepository, CreateQuestionData, UpdateQuestionData } from '../repositories/questionRepository.js';
 import { createQuestionSchema, updateQuestionSchema, Question, QuestionType, PaginatedResponse } from '@bokken/shared';
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient } from '../generated/prisma/client.js';
 import { AppError } from '../utils/errors.js';
 
 export class QuestionService {

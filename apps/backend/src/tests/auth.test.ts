@@ -27,15 +27,22 @@ describe('Módulo de Autenticação — Bokken Estudos', () => {
   });
 
   it('exige ambiente explícito e usa configuração JWT isolada por ambiente', () => {
+    const base = { NODE_ENV: 'test', JWT_SECRET: 'unit-test', DATABASE_URL: 'postgresql://127.0.0.1:5433/bokken_quiz_test' };
+    for (const DATABASE_URL of ['', 'postgresql://127.0.0.1', 'https://localhost/study']) {
+      assert.throws(() => parseEnvironment({ ...base, DATABASE_URL }), /DATABASE_URL/);
+    }
+    assert.throws(() => parseEnvironment({ ...base, JWT_EXPIRES_IN: 'invalid' }), /JWT_EXPIRES_IN/);
+    assert.throws(() => parseEnvironment({ ...base, PORT: '12abc' }), /PORT/);
+    assert.throws(() => parseEnvironment({ ...base, NODE_ENV: 'production', CORS_ORIGIN: 'http://localhost' }), /CORS_ORIGIN/);
     assert.throws(() => parseEnvironment({}), /NODE_ENV/);
-    assert.strictEqual(parseEnvironment({ NODE_ENV: 'development' }).JWT_SECRET, 'bokken_dev_secret_key_change_in_production');
-    assert.throws(() => parseEnvironment({ NODE_ENV: 'test' }), /JWT_SECRET/);
-    assert.strictEqual(parseEnvironment({ NODE_ENV: 'test', JWT_SECRET: 'isolated_test_jwt_secret_2026_only' }).JWT_SECRET, 'isolated_test_jwt_secret_2026_only');
-    assert.throws(() => parseEnvironment({ NODE_ENV: 'production' }), /JWT_SECRET/);
-    assert.throws(() => parseEnvironment({ NODE_ENV: 'production', JWT_SECRET: 'segredo-curto' }), /JWT_SECRET/);
-    assert.throws(() => parseEnvironment({ NODE_ENV: 'production', JWT_SECRET: 'a'.repeat(48) }), /JWT_SECRET/);
-    assert.throws(() => parseEnvironment({ NODE_ENV: 'production', JWT_SECRET: 'Example_random_production_secret_2026!x' }), /JWT_SECRET/);
-    assert.strictEqual(parseEnvironment({ NODE_ENV: 'production', JWT_SECRET: 'xY7$pL2!bV9@qW4#nT6^mK3&zR8*hf5%' }).JWT_SECRET, 'xY7$pL2!bV9@qW4#nT6^mK3&zR8*hf5%');
+    assert.throws(() => parseEnvironment({ NODE_ENV: 'development' }), /DATABASE_URL/);
+    assert.throws(() => parseEnvironment({ DATABASE_URL: 'postgresql://localhost:5433/bokken_quiz_test', NODE_ENV: 'test' }), /JWT_SECRET/);
+    assert.strictEqual(parseEnvironment({ DATABASE_URL: 'postgresql://localhost:5433/bokken_quiz_test', NODE_ENV: 'test', JWT_SECRET: 'isolated_test_jwt_secret_2026_only' }).JWT_SECRET, 'isolated_test_jwt_secret_2026_only');
+    assert.throws(() => parseEnvironment({ DATABASE_URL: 'postgresql://localhost:5433/bokken_quiz_test', CORS_ORIGIN: 'https://study.example.invalid', NODE_ENV: 'production' }), /JWT_SECRET/);
+    assert.throws(() => parseEnvironment({ DATABASE_URL: 'postgresql://localhost:5433/bokken_quiz_test', CORS_ORIGIN: 'https://study.example.invalid', NODE_ENV: 'production', JWT_SECRET: 'segredo-curto' }), /JWT_SECRET/);
+    assert.throws(() => parseEnvironment({ DATABASE_URL: 'postgresql://localhost:5433/bokken_quiz_test', CORS_ORIGIN: 'https://study.example.invalid', NODE_ENV: 'production', JWT_SECRET: 'a'.repeat(48) }), /JWT_SECRET/);
+    assert.throws(() => parseEnvironment({ DATABASE_URL: 'postgresql://localhost:5433/bokken_quiz_test', CORS_ORIGIN: 'https://study.example.invalid', NODE_ENV: 'production', JWT_SECRET: 'Example_random_production_secret_2026!x' }), /JWT_SECRET/);
+    assert.strictEqual(parseEnvironment({ DATABASE_URL: 'postgresql://localhost:5433/bokken_quiz_test', CORS_ORIGIN: 'https://study.example.invalid', NODE_ENV: 'production', JWT_SECRET: 'xY7$pL2!bV9@qW4#nT6^mK3&zR8*hf5%' }).JWT_SECRET, 'xY7$pL2!bV9@qW4#nT6^mK3&zR8*hf5%');
   });
 
   it('1. Deve realizar cadastro válido com sucesso e retornar usuário seguro e token', async () => {

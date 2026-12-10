@@ -1,6 +1,6 @@
 import { IFocusRepository, PrismaFocusRepository, CreateFocusData, UpdateFocusData } from '../repositories/focusRepository.js';
 import { createFocusSchema, updateFocusSchema, FocusWithCount, Focus } from '@bokken/shared';
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient } from '../generated/prisma/client.js';
 import { AppError } from '../utils/errors.js';
 
 export class FocusService {

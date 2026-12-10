@@ -1,8 +1,8 @@
 import { prisma } from '../db/prisma.js';
-import { Subject as PrismaSubject, PrismaClient } from '@prisma/client';
+import { Subject as PrismaSubject, PrismaClient } from '../generated/prisma/client.js';
 import { Subject, SubjectWithCount } from '@bokken/shared';
 import { AppError } from '../utils/errors.js';
-import { ContentSyncEntityType } from '@prisma/client';
+import { ContentSyncEntityType } from '../generated/prisma/client.js';
 import { recordSubjectUpsert, recordTombstone } from '../services/contentSyncRecorder.js';
 
 export interface CreateSubjectData {
@@ -181,11 +181,11 @@ export class PrismaSubjectRepository implements ISubjectRepository {
 
 export class InMemorySubjectRepository implements ISubjectRepository {
   public subjects: PrismaSubject[] = [];
-  public fociRef: import('@prisma/client').Focus[] = [];
+  public fociRef: import('../generated/prisma/client.js').Focus[] = [];
   public questionsRef?: { id: string; subjectId: string; deletedAt: Date | null }[];
 
   constructor(
-    fociRef: import('@prisma/client').Focus[] = [],
+    fociRef: import('../generated/prisma/client.js').Focus[] = [],
     questionsRef?: { id: string; subjectId: string; deletedAt: Date | null }[]
   ) {
     this.fociRef = fociRef;

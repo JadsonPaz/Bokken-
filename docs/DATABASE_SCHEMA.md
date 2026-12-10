@@ -614,3 +614,17 @@ A migração `20261203000000_protect_srs_revisions` impede UPDATE e DELETE de ve
 ## Cache de estatísticas na Etapa 7
 
 O Dexie v6 mantém o resumo por conta na store `statistics` e as páginas em `studyHistory`, com chave composta por usuário e consulta. O PostgreSQL continua usando os modelos existentes. Cada tentativa de quiz conserva a data civil em `clientStudyDate`. O ledger SRS conserva separadamente o instante de estudo e o de recebimento. Consulte as fórmulas em [Arquitetura](ARCHITECTURE.md) e a política de reconciliação em [Sincronização](SYNC_STRATEGY.md).
+
+## Verificação da Etapa 8
+
+O Prisma reconheceu as nove migrações no banco de teste autorizado. Consultas agregadas conferiram a relação pergunta–revisão e o proprietário do foco em eventos e progresso SRS, o proprietário de recibos e sessões de quiz e a validação das constraints públicas. Todas retornaram zero inconsistências nos critérios consultados. O schema e as migrações versionadas permaneceram intactos. O procedimento de backup e ensaio de restauração está no [guia operacional](SETUP.md).
+
+## Migrações e recuperação na Etapa 8.2
+
+Os schemas b82_clean_e7f4b7168c32 e b82_legacy_8f8a3986fa76 começaram vazios e receberam as nove migrações com os checksums dos SQL originais. No PostgreSQL 16.15 de teste, pgcrypto já estava instalado em public. Cada schema isolado recebeu uma função digest(text,text) que delega à extensão, pois o Prisma Migrate restringe o search_path. Essa preparação também é usada pelo teste de backfill.
+
+A atualização partiu das quatro primeiras migrações e recebeu um usuário, um foco, uma matéria, duas questões (uma discursiva excluída), duas alternativas, um progresso SRS, uma sessão, um snapshot e uma tentativa com chave idempotente. Foram aplicadas as migrações 5 a 8, inserido um evento SRS e aplicada a nona. Permaneceram as respostas e snapshots, contadores e datas do progresso, duas revisões e quatro entradas de feed incluindo o tombstone. As duas instalações produziram inventários equivalentes de colunas, índices, constraints, triggers e funções.
+
+O diff de leitura do Prisma apontou três defaults históricos. O SQL inicial não atribui default a users.updatedAt, embora o modelo declare now(). No SQL, content_sync_states.updatedAt usa CURRENT_TIMESTAMP e question_revisions.id usa gen_random_uuid(). O modelo usa @updatedAt e geração do UUID pelo Client, respectivamente. Os modelos e as definições SQL anteriores à migração de ORM já apresentam essas diferenças. Nenhum DDL foi aplicado para conciliá-las.
+
+A restauração abrangeu 395 tabelas em 27 schemas, 4.943 linhas, 1.209 índices, 1.009 constraints, 44 triggers, 86 funções e duas extensões. O inventário também comparou colunas, enums e histórico Prisma. Não havia sequências de usuário. Em 24 cópias da constraint de avaliação SRS, o PostgreSQL representou o cast do array como casts individuais dos mesmos quatro valores. A comparação confirmou os valores, a validação da constraint e a equivalência para entradas válidas, inválidas e NULL. Contagens e impressões digitais das tabelas coincidiram.

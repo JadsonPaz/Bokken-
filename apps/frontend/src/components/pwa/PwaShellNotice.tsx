@@ -8,12 +8,14 @@ export const PwaShellNotice: React.FC = () => {
   useEffect(() => {
     if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return;
 
-    const hadController = Boolean(navigator.serviceWorker.controller);
+    let hadController = Boolean(navigator.serviceWorker.controller);
     let registration: ServiceWorkerRegistration | null = null;
+    let disposed = false;
     let updateTimer: number | undefined;
 
     const handleControllerChange = () => {
       if (hadController) window.location.reload();
+      else hadController = true;
     };
     const watchInstallingWorker = () => {
       const installing = registration?.installing;
@@ -34,6 +36,7 @@ export const PwaShellNotice: React.FC = () => {
     window.addEventListener('focus', checkForUpdate);
 
     void navigator.serviceWorker.register('/sw.js', { scope: '/' }).then(value => {
+      if (disposed) return;
       registration = value;
       registrationRef.current = value;
       registration.addEventListener('updatefound', watchInstallingWorker);
@@ -44,6 +47,7 @@ export const PwaShellNotice: React.FC = () => {
     }).catch(() => undefined);
 
     return () => {
+      disposed = true;
       navigator.serviceWorker.removeEventListener('controllerchange', handleControllerChange);
       window.removeEventListener('focus', checkForUpdate);
       if (registration) registration.removeEventListener('updatefound', watchInstallingWorker);

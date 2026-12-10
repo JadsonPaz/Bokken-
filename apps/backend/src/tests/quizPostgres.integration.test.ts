@@ -1,6 +1,7 @@
+import { createClient } from '../db/createClient.js';
 import { after, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient } from '../generated/prisma/client.js';
 import { DiscursiveAssessment, QuestionType, QuizMode, QuizQuestionStatus } from '@bokken/shared';
 import { QuizService } from '../services/quizService.js';
 
@@ -22,7 +23,7 @@ describe('QuizService — integração PostgreSQL descartável', { skip: !databa
     assert.match(databaseName, /(?:test|disposable)/i, 'QUIZ_TEST_DATABASE_URL deve apontar para banco descartável com nome contendo test ou disposable');
     assert.notEqual(databaseName.toLowerCase(), 'bokken_db', 'O teste recusa o nome do banco de desenvolvimento');
     assert.ok(['127.0.0.1', 'localhost'].includes(url.hostname) && url.port === '5433', 'O teste aceita somente o PostgreSQL Docker local na porta 5433.');
-    db = new PrismaClient({ datasources: { db: { url: databaseUrl } } });
+    db = createClient(databaseUrl);
     await db.$connect();
     const [target] = await db.$queryRaw<Array<{ database: string; port: number; user: string }>>`SELECT current_database() AS database, inet_server_port() AS port, current_user AS user`;
     assert.equal(target.database, databaseName);

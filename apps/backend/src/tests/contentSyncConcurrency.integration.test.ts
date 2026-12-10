@@ -1,13 +1,14 @@
+import { createClient } from '../db/createClient.js';
 import { after, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient } from '../generated/prisma/client.js';
 import { QuestionType } from '@bokken/shared';
 import { FocusService } from '../services/focusService.js';
 import { SubjectService } from '../services/subjectService.js';
 import { QuestionService } from '../services/questionService.js';
 import { ContentSyncService } from '../services/contentSyncService.js';
 import { recordContentChange } from '../services/contentSyncRecorder.js';
-import { ContentSyncEntityType, ContentSyncOperation } from '@prisma/client';
+import { ContentSyncEntityType, ContentSyncOperation } from '../generated/prisma/client.js';
 
 const databaseUrl = process.env.QUIZ_TEST_DATABASE_URL;
 
@@ -34,9 +35,9 @@ describe('Content sync — concorrência real PostgreSQL', { skip: !databaseUrl 
     assert.notEqual(databaseName.toLowerCase(), 'bokken_db', 'A integração recusa o banco de desenvolvimento.');
     assert.ok(['127.0.0.1', 'localhost'].includes(url.hostname) && url.port === '5433', 'O teste aceita somente o PostgreSQL Docker local na porta 5433.');
 
-    db = new PrismaClient({ datasources: { db: { url: databaseUrl } } });
-    dbClientA = new PrismaClient({ datasources: { db: { url: databaseUrl } } });
-    dbClientB = new PrismaClient({ datasources: { db: { url: databaseUrl } } });
+    db = createClient(databaseUrl);
+    dbClientA = createClient(databaseUrl);
+    dbClientB = createClient(databaseUrl);
 
     await Promise.all([db.$connect(), dbClientA.$connect(), dbClientB.$connect()]);
     const [target] = await db.$queryRaw<Array<{ database: string; port: number; user: string }>>`SELECT current_database() AS database, inet_server_port() AS port, current_user AS user`;

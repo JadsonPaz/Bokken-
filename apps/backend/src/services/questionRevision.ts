@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { serializeRevision as canonical } from '@bokken/shared';
-import { Prisma } from '@prisma/client';
+import { Prisma } from '../generated/prisma/client.js';
 
 type Tx = Prisma.TransactionClient;
 type VersionedQuestion = { id: string; type: string; statement: string; explanation: string | null; expectedAnswer: string | null; createdAt: Date };

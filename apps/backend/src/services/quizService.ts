@@ -1,5 +1,5 @@
 import { createHash, randomInt, randomUUID } from 'node:crypto';
-import { Prisma, PrismaClient } from '@prisma/client';
+import { Prisma, PrismaClient } from '../generated/prisma/client.js';
 import { DiscursiveAssessment, OutboxPushOperation, OutboxPushResult, QuizAnswerResult, QuizAttemptFeedback, QuizMode, QuizQuestionStatus, QuizSessionDetail, QuizSkipResult, QuestionSnapshot, QuestionType, createQuizSessionSchema, outboxPushPayloadSchema, questionSnapshotSchema, submitQuizAnswerSchema } from '@bokken/shared';
 import { prisma } from '../db/prisma.js';
 import { AppError } from '../utils/errors.js';

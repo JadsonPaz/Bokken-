@@ -10,10 +10,10 @@ import {
 import { getLocalSubject, getLocalQuestions } from '../db/contentQueries.js';
 import { QuestionForm, QuestionFormData } from '../components/content/QuestionForm.js';
 import { SubjectForm } from '../components/content/SubjectForm.js';
-import { SyncStatusIndicator } from '../components/content/SyncStatusIndicator.js';
+import { PageHeader } from '../components/ui/PageHeader.js';
 import { Modal } from '../components/ui/Modal.js';
 import {
-  ArrowLeft, Plus, Pencil, Trash2,
+  Plus, Pencil, Trash2,
   HelpCircle, Search, ChevronLeft, ChevronRight,
   Loader2, CheckCircle, AlignLeft, Cloud
 } from 'lucide-react';
@@ -226,36 +226,23 @@ export const SubjectPage: React.FC = () => {
   return (
     <div className="min-h-screen bg-bokken-surface-soft flex flex-col">
       {/* Header */}
-      <header className="border-b border-slate-200 bg-white/80 backdrop-blur-sm sticky top-0 z-10">
-        <div className="max-w-5xl mx-auto px-4 h-16 flex items-center gap-4">
-          <Link
-            to={`/foci/${subject.focusId}`}
-            className="p-2 rounded-xl text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition"
-            title="Voltar ao foco"
-          >
-            <ArrowLeft className="w-4 h-4" />
-          </Link>
-          <div className="flex-1 min-w-0">
-            <h1 className="font-bold text-base text-slate-900 truncate">{subject.name}</h1>
-            <span className="text-xs text-slate-500">Matéria · {total} pergunta{total !== 1 ? 's' : ''}</span>
-          </div>
-
-          <div className="flex items-center gap-2 shrink-0">
-            <SyncStatusIndicator />
-
-            {!isUsingLocalData && (
-              <>
-                <button onClick={() => setShowEditSubject(true)} className="p-2 rounded-xl text-slate-500 hover:text-bokken-navy hover:bg-blue-50 transition" title="Editar matéria">
-                  <Pencil className="w-4 h-4" />
-                </button>
-                <button onClick={() => setConfirmDeleteSubject(true)} className="p-2 rounded-xl text-slate-500 hover:text-red-500 hover:bg-red-50 transition" title="Excluir matéria">
-                  <Trash2 className="w-4 h-4" />
-                </button>
-              </>
-            )}
-          </div>
-        </div>
-      </header>
+      <PageHeader
+        title={subject.name}
+        backTo={`/foci/${subject.focusId}`}
+        backLabel="Voltar ao foco"
+        subtitle={`Matéria · ${total} pergunta${total !== 1 ? 's' : ''}`}
+      >
+        {!isUsingLocalData && (
+          <>
+            <button onClick={() => setShowEditSubject(true)} className="grid h-10 w-10 place-items-center rounded-xl text-slate-600 hover:text-bokken-navy hover:bg-blue-50 transition" title="Editar matéria">
+              <Pencil className="w-4 h-4" />
+            </button>
+            <button onClick={() => setConfirmDeleteSubject(true)} className="grid h-10 w-10 place-items-center rounded-xl text-slate-600 hover:text-red-500 hover:bg-red-50 transition" title="Excluir matéria">
+              <Trash2 className="w-4 h-4" />
+            </button>
+          </>
+        )}
+      </PageHeader>
 
       <main className="max-w-5xl mx-auto px-4 py-8 flex-1 w-full space-y-6">
         {/* Aviso de Dados Locais quando offline */}
@@ -352,7 +339,7 @@ export const SubjectPage: React.FC = () => {
                     )}
                   </div>
                   {!isUsingLocalData && (
-                    <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition shrink-0">
+                    <div className="flex gap-1 sm:opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition shrink-0">
                       <button
                         onClick={() => setEditQuestion(q)}
                         className="p-1.5 text-slate-400 hover:text-bokken-navy hover:bg-blue-50 rounded-lg transition"

@@ -1,6 +1,7 @@
+import { createClient } from '../db/createClient.js';
 import { before, after, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient } from '../generated/prisma/client.js';
 import express from 'express';
 import { once } from 'node:events';
 import { QuestionType, summarize, accuracy, activity, regularity } from '@bokken/shared';
@@ -35,7 +36,7 @@ describe('Estatísticas de estudo em PostgreSQL', { skip: !url }, () => {
       [target.hostname, target.port, target.pathname],
       ['127.0.0.1', '5433', '/bokken_quiz_test']
     );
-    db = new PrismaClient({ datasources: { db: { url } } });
+    db = createClient(target.href);
     const [dst] = await db.$queryRaw<
       { name: string; host: string; port: number }[]
     >`SELECT current_database() AS name,host(inet_server_addr()) AS host,inet_server_port() AS port`;

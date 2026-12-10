@@ -1,4 +1,4 @@
-import { ContentSyncEntityType, ContentSyncOperation, Prisma, PrismaClient } from '@prisma/client';
+import { ContentSyncEntityType, ContentSyncOperation, Prisma, PrismaClient } from '../generated/prisma/client.js';
 import { prisma } from '../db/prisma.js';
 
 export interface ContentSyncRecord {

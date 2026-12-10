@@ -1,7 +1,7 @@
 import { prisma } from '../db/prisma.js';
-import { Focus as PrismaFocus, PrismaClient } from '@prisma/client';
+import { Focus as PrismaFocus, PrismaClient } from '../generated/prisma/client.js';
 import { Focus, FocusWithCount } from '@bokken/shared';
-import { ContentSyncEntityType } from '@prisma/client';
+import { ContentSyncEntityType } from '../generated/prisma/client.js';
 import { recordFocusUpsert, recordTombstone } from '../services/contentSyncRecorder.js';
 
 export interface CreateFocusData {

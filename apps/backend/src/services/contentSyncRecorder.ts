@@ -1,4 +1,4 @@
-import { ContentSyncEntityType, ContentSyncOperation, Prisma } from '@prisma/client';
+import { ContentSyncEntityType, ContentSyncOperation, Prisma } from '../generated/prisma/client.js';
 import type { ContentSyncChange, SyncedFocus, SyncedQuestion, SyncedSubject } from '@bokken/shared';
 
 type Transaction = Prisma.TransactionClient;

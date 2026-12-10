@@ -10,8 +10,8 @@ build/
 
 # Variáveis de Ambiente e Segredos
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
 *.pem
 
 # Logs
@@ -42,3 +42,8 @@ workbox-*.js
 # Prisma
 apps/backend/prisma/*.db
 apps/backend/prisma/*.db-journal
+
+# Pacote local que pode conter configuração privada
+/packages.zip
+
+/apps/backend/src/generated/prisma/

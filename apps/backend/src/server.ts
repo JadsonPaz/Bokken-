@@ -18,9 +18,13 @@ export const API_JSON_BODY_LIMIT = '100kb';
 export function createApp() {
   const app = express();
 
+  app.disable('x-powered-by');
+  app.use('/api', (_req, res, next) => {
+    res.set({ 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer' });
+    next();
+  });
   app.use(cors({
-    origin: env.CORS_ORIGIN,
-    credentials: true
+    origin: env.CORS_ORIGIN
   }));
 
   app.use(express.json({ limit: API_JSON_BODY_LIMIT }));
@@ -48,7 +52,8 @@ export const app = createApp();
 
 export const server = app.listen(env.PORT, () => {
   console.log(`🚀 [${APP_NAME}] Backend rodando em http://localhost:${env.PORT}`);
-  console.log(`📡 Ambiente: ${env.NODE_ENV}`);
+  const dbTarget = new URL(env.DATABASE_URL);
+  console.log('Ambiente %s | PostgreSQL %s:%s%s', env.NODE_ENV, dbTarget.hostname, dbTarget.port || '5432', dbTarget.pathname);
 });
 
 export default app;

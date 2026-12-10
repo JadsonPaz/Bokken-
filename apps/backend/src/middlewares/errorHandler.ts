@@ -37,7 +37,7 @@ export function errorHandler(
     return;
   }
 
-  console.error('💥 Erro interno não tratado:', error);
+  console.error('Erro interno na API', { method: _req.method, route: _req.route?.path ?? 'desconhecida' });
 
   res.status(500).json({
     error: 'Ocorreu um erro interno no servidor. Tente novamente mais tarde.'

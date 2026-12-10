@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { fileURLToPath } from 'node:url';
 
@@ -40,7 +40,9 @@ for (const icon of manifest.icons) {
 
 assert.match(worker, /API_PATH = \/\^\\\/api/);
 assert.match(worker, /request\.headers\.has\('authorization'\)/);
-assert.match(worker, /fetch\(request\)\.catch/);
+for (const asset of readdirSync(new URL('../dist/assets/', import.meta.url))) {
+  if (/\.(js|css)$/.test(asset)) assert.ok(precacheUrls.includes('/assets/' + asset), asset);
+}
 assert.match(worker, /caches\.delete\(name\)/);
 assert.doesNotMatch(worker, /runtimeCaching|NetworkFirst|StaleWhileRevalidate/);
 
@@ -66,6 +68,7 @@ const cacheStore = {
   }
 };
 const handlers = new Map();
+let networkAvailable = false;
 let skipWaitingCalls = 0;
 let claimCalls = 0;
 const workerSelf = {
@@ -81,7 +84,7 @@ runInNewContext(worker, {
   caches: cacheStore,
   URL,
   Response,
-  fetch: async () => { throw new Error('offline'); }
+  fetch: async () => { if (networkAvailable) return 'new shell'; throw new Error('offline'); }
 });
 
 const installTasks = [];
@@ -118,5 +121,8 @@ assert.equal(makeFetchEvent('/assets/private.js', { authorization: true }), unde
 assert.equal(makeFetchEvent('/not-pre-cached.json'), undefined, 'Recursos fora da lista não devem ser armazenados');
 assert.equal(await makeFetchEvent('/favicon.svg'), 'cached:/favicon.svg');
 assert.equal(await makeFetchEvent('/subjects/offline-id', { mode: 'navigate' }), 'cached:/index.html', 'Navegação offline deve retornar o shell da SPA');
+
+networkAvailable = true;
+assert.equal(await makeFetchEvent('/flashcards', {mode:'navigate'}), 'cached:/index.html');
 
 console.log(`PWA build verificado: manifest, ${manifest.icons.length} ícones, fallback e ${precacheUrls.length} recursos estáticos.`);

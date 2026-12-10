@@ -1,141 +1,74 @@
-# Guia de Configuração e Execução do Bokken Estudos
+# Instalação e operação
 
-Este guia orienta a instalação de dependências, configuração do banco de dados e a execução em desenvolvimento do monorepo **Bokken Estudos**.
+## Desenvolvimento
 
----
+Use Node.js 22.12+ na série 22, npm 10+ e PostgreSQL 16. Antes de gerar o Client, forneça DATABASE_URL explicitamente. Em desenvolvimento, NODE_ENV=development permite ao CLI ler apps/backend/.env respeitando o processo pai. Na raiz do monorepo, execute:
 
-## 1. Pré-requisitos
-
-- **Node.js:** Versão 20+ (recomendado Node 22+)
-- **NPM:** Versão 10+
-- **PostgreSQL:** Instância local ou container Docker (necessário para a API e testes de integração do Quiz)
-
----
-
-## 2. Instalação das Dependências
-
-Na raiz do projeto, instale todas as dependências dos workspaces simultaneamente:
-
-```bash
-npm install
+```sh
+npm ci
+npm run build:shared
+npm run prisma:generate --workspace=@bokken/backend
 ```
 
-O comando linka localmente os pacotes:
-- `@bokken/shared` (em `packages/shared`)
-- `@bokken/backend` (em `apps/backend`)
-- `@bokken/frontend` (em `apps/frontend`)
+Use `.env.example` como referência. Crie somente os arquivos privados que faltam.
 
----
+| Processo | Origem e destino da configuração |
+|---|---|
+| Compose local | Recebe `POSTGRES_PASSWORD` do ambiente ou de `.env` na raiz. A porta do host é `127.0.0.1:5433`, encaminhada para `5432` no contêiner. O Compose declara o banco de desenvolvimento. |
+| API em desenvolvimento | `npm run dev:backend` define o modo development quando ausente. O módulo carrega `apps/backend/.env` por caminho relativo ao próprio módulo. Variáveis herdadas têm prioridade. |
+| API em teste ou produção | Forneça as variáveis diretamente ao processo. São obrigatórios `NODE_ENV`, `DATABASE_URL` PostgreSQL com nome do banco e `JWT_SECRET`. Em produção, use segredo aleatório de pelo menos 32 caracteres e origem HTTPS explícita em `CORS_ORIGIN`. |
+| Frontend | Vite lê `apps/frontend/.env.local` em desenvolvimento ou variáveis do build. `VITE_API_URL` é **pública**. O padrão de desenvolvimento é `http://localhost:3001/api`, o do build é `/api`. |
 
-## 3. Banco de Dados PostgreSQL (Local ou Docker)
+A API usa porta 3001, origem de desenvolvimento `http://localhost:5173` e validade padrão do JWT de 7 dias. Em volumes existentes, a senha do Compose deve corresponder à já provisionada. Alterar a variável de inicialização não troca a senha do papel existente.
 
-### Opção A: Subir PostgreSQL via Docker Compose (Recomendado)
-Se você possui o Docker instalado, execute na raiz do projeto:
+Para um ambiente local de desenvolvimento provisionado pelo responsável, `docker compose up -d` inicia o banco e `docker compose ps` mostra o estado. Confirme a identidade do destino antes de usar o Prisma CLI, que também pode carregar arquivos dotenv. Um P2021 exige investigar o banco e a versão do schema identificados. Preserve os dados e o volume existentes.
 
-```bash
-docker compose up -d
-```
-*Isto inicializará um container PostgreSQL 16 com o banco `bokken_db` na porta 5432.*
+Em terminais separados, rode `npm run dev:backend` e `npm run dev:frontend`. O Vite abre na porta 5173. O endpoint `GET /api/health` indica que o processo HTTP responde. A saúde do banco requer monitoramento separado.
 
-Para verificar se o container está saudável:
-```bash
-docker compose ps
-```
+## Testes
 
-### Opção B: PostgreSQL Instalado Localmente
-Se você já possui o PostgreSQL instalado na máquina:
-1. Crie o banco de dados `bokken_db`:
-   ```sql
-   CREATE DATABASE bokken_db;
-   ```
-2. Configure o usuário e senha correspondentes no arquivo `.env`.
+Forneça ao processo `DATABASE_URL` e `QUIZ_TEST_DATABASE_URL` para **bokken_quiz_test em 127.0.0.1:5433**, já provisionado com as migrações. Use `NODE_ENV=test` e segredo JWT exclusivo de teste. Confira o encaminhamento Docker e consulte `current_database()`, `host(inet_server_addr())` e `inet_server_port()` na primeira consulta. O servidor dentro do contêiner escuta em 5432. A suíte cria dados de teste e testa migrações históricas em schema isolado. O runner recusa destino diferente.
 
----
-
-## 4. Configuração de Variáveis de Ambiente
-
-Se os arquivos ainda não existirem, copie o exemplo para os ambientes correspondentes; não sobrescreva arquivos `.env` já configurados:
-
-```bash
-test -f .env || cp .env.example .env
-test -f apps/backend/.env || cp .env.example apps/backend/.env
-```
-
-Edite o arquivo `apps/backend/.env` ajustando a string `DATABASE_URL` se o usuário ou senha do seu PostgreSQL local forem diferentes de `postgres:postgrespassword`.
-
----
-
-## 5. Compilação, Migrações e Geração do Prisma Client
-
-1. Compile o pacote compartilhado para gerar os tipos TypeScript:
-   ```bash
-   npm run build:shared
-   ```
-
-2. Gere os artefatos do Prisma Client:
-   ```bash
-   npm run prisma:generate --workspace=@bokken/backend
-   ```
-
-3. Aplique as migrações no banco de dados PostgreSQL:
-   ```bash
-   npm run prisma:migrate --workspace=@bokken/backend
-   ```
-   *(A sequência adiciona o manifesto do Quiz em `20261107000000_quiz_sessions_online`. Em ambiente com dados, valide as migrações e faça backup antes de aplicá-las.)*
-
----
-
-## 6. Execução em Modo de Desenvolvimento
-
-Execute o frontend e o backend em terminais separados:
-
-**Terminal 1 — Backend (API Express):**
-```bash
-npm run dev:backend
-```
-*Disponível em: `http://localhost:3001`*
-- *Health check: `http://localhost:3001/api/health`*
-- *Rotas Auth: `http://localhost:3001/api/auth/register`, `/login`, `/me`*
-
-**Terminal 2 — Frontend (Vite + React):**
-```bash
-npm run dev:frontend
-```
-*Disponível em: `http://localhost:5173`*
-*O modo de desenvolvimento não registra Service Worker. Para validar o app shell PWA, use build e preview de produção:*
-
-```bash
+```sh
+npm run typecheck
+npm test --workspace=@bokken/shared
+npm test
+npx prisma validate --schema apps/backend/prisma/schema.prisma
+npx prisma migrate status --schema apps/backend/prisma/schema.prisma
 npm run build
 npm run verify:pwa --workspace=@bokken/frontend
-cd apps/frontend
-npx vite preview --host 127.0.0.1 --port 4173
+npm run test:srs:browser --workspace=@bokken/frontend
+git diff --check
 ```
 
-Abra `http://127.0.0.1:4173`, aguarde o aviso de que o aplicativo está pronto para abrir offline, e então teste uma rota interna com a rede indisponível. O precache é apenas para o app shell; chamadas privadas da API não são armazenadas.
+Para o teste instalado, use Chrome ou configure `BOKKEN_BROWSER_CHANNEL` com um Chromium compatível. Deixe 3001 e 4173 livres e gere o frontend com `VITE_API_URL=/api`. O teste inicia sua própria API e um preview que encaminha `/api`. O worker só é registrado no build.
 
----
+## Implantação futura
 
-## 7. Comandos de Testes e Verificação
+1. Resolva a exposição do arquivo versionado e revise os avisos do Prisma descritos no [roadmap](ROADMAP.md). Provisione PostgreSQL, credenciais separadas para migrações e aplicação, cópias de segurança, TLS e monitoramento.
+2. Em ambiente de build confiável, execute `npm ci`, gere o Prisma Client e rode `npm run build`. Distribua a API compilada, o pacote shared, o client gerado e suas dependências de execução para plataforma compatível. Injete os segredos no processo em produção.
+3. Verifique a identidade do banco autorizado para a implantação, o histórico de migrações e um backup restaurável. Aplique `prisma migrate deploy` com o schema de `apps/backend/prisma` na janela aprovada. O processo da API inicia com `npm start --workspace=@bokken/backend`.
+4. Sirva `apps/frontend/dist` em HTTPS. Encaminhe `/api` para Express antes do fallback da SPA. Sirva arquivos estáticos ausentes com 404 e navegação interna com `index.html`. Use revalidação para HTML e `sw.js`, cache longo para assets com hash e publique os assets antes do HTML e do worker.
+5. Configure HSTS no domínio HTTPS e CSP compatível com os recursos do frontend. Teste a política em modo de relatório. O proxy deve preservar `private, no-store` da API e ocultar tokens e corpos privados nos logs. O limite de autenticação é por IP e processo. Configure limites na borda para múltiplas réplicas e valide os IPs atrás do proxy.
+6. Verifique login, acesso privado, leitura real do banco, navegação offline, atualização do worker e reconciliação de uma operação pendente antes de liberar tráfego.
 
-| Comando | Finalidade |
-|---|---|
-| `npm test` | Executa testes unitários/contratuais de autenticação, conteúdo, snapshots e Quiz; executa testes PostgreSQL somente com banco descartável configurado |
-| `npm run typecheck` | Executa a verificação estrita do TypeScript em todos os workspaces |
-| `npm run build` | Compila o pacote shared, o backend e o bundle de produção do frontend |
-| `npm run verify:pwa --workspace=@bokken/frontend` | Confere manifest, ícones e arquivos presentes no precache do build |
-| `npx prisma validate --schema apps/backend/prisma/schema.prisma` | Valida a sintaxe e consistência interna do schema Prisma (não valida SQL contra PostgreSQL) |
+## Backup e restauração
 
-### Testes de integração PostgreSQL do Quiz e da sincronização de conteúdo
+Preserve toda a base, incluindo revisões, recibos idempotentes, snapshots, feed, sequências e histórico de migração. Faça `pg_dump --format=custom` com destino e credenciais definidos pelo operador, além da configuração de papéis e privilégios. Guarde os segredos no cofre da infraestrutura. Proteja os dumps por criptografia, controle de acesso e cópia fora do host. Registre versão do PostgreSQL, commit, migração, data, tamanho e checksum. Defina frequência e retenção conforme a perda e o tempo de indisponibilidade admissíveis.
 
-Os testes de integração são opt-in e não aplicam migrações. Use uma instância descartável já migrada, com nome contendo `test` ou `disposable` (e nunca `bokken_db`), e configure `QUIZ_TEST_DATABASE_URL`. A partir da subetapa 5.3, a instância precisa incluir também a migração `20261110000000_add_content_sync_feed`. `DATABASE_URL` deve apontar para o mesmo banco descartável, pois os serviços Prisma usados nos testes leem essa variável.
+Valide checksum e catálogo com `pg_restore --list`. Um ensaio completo requer uma base nova e isolada de destino confirmado, restauração com `pg_restore --exit-on-error`, comparação de contagens, constraints, migrações, propriedade e leitura de snapshots via aplicação. Promova a cópia somente após revisão do operador, mantendo a base anterior disponível para recuperação. Eventos ainda pendentes no Dexie só passam a integrar o backup do servidor após confirmação do push.
 
-Exemplo (ajuste host/credenciais localmente sem gravá-los em documentação ou Git):
+### Procedimento exercitado no PostgreSQL 16.15
 
-```bash
-export QUIZ_TEST_DATABASE_URL='postgresql://USER:PASSWORD@localhost:5432/bokken_quiz_test?schema=public'
-export DATABASE_URL="$QUIZ_TEST_DATABASE_URL"
-npx prisma migrate deploy --schema apps/backend/prisma/schema.prisma
-npm test
+1. Forneça a conexão ao processo e confirme current_database(), host(inet_server_addr()), inet_server_port() e version(). Confira migrate status. Neste ensaio o host publicou a porta 5433 e o PostgreSQL no contêiner usou 5432.
+2. Abra uma transação REPEATABLE READ READ ONLY na origem e use SELECT pg_export_snapshot(). Mantenha a transação aberta enquanto registra o inventário e executa o dump. Conte linhas e compare seus conteúdos por tabela, migrações, objetos e sequências.
+3. Com as ferramentas do servidor, execute os comandos abaixo com host, porta e papel explícitos. Escolha um arquivo novo fora do repositório. O snapshot pertence à transação do passo anterior.
+
+```sh
+pg_dump -d "$ORIGEM" --format=custom --snapshot="$SNAPSHOT" --file "$ARQUIVO"
+pg_restore --list "$ARQUIVO"
 ```
 
-Antes, crie o banco descartável e aplique nele a sequência via `DATABASE_URL` temporária apontada exclusivamente para esse banco. Não use `docker compose down -v` nem reutilize volumes de outros projetos. Sem `QUIZ_TEST_DATABASE_URL`, as suítes PostgreSQL informam os testes como ignorados; isso não equivale a validar a migração ou concorrência no banco.
+4. Após o dump, encerre a transação. Verifique tamanho, catálogo, presença dos itens TABLE DATA e SHA-256. No Windows, use Get-FileHash -Algorithm SHA256 e compare o valor com o da cópia que o pg_restore lerá.
+5. Pela conexão autorizada, verifique a ausência do nome em pg_database e crie um banco exclusivo com TEMPLATE template0. Confirme a identidade do destino e a ausência de tabelas da aplicação. Execute `pg_restore -d "$DESTINO" --exit-on-error --single-transaction --no-owner --no-acl "$ARQUIVO"`.
+6. Compare o destino com o inventário do snapshot e abra o Client compilado no destino para consultar entidades e relações. Preserve dump, checksum, catálogo, inventários e banco até a revisão. Ownership e ACL foram omitidos na restauração local e exigem política própria na implantação.

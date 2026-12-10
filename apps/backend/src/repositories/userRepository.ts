@@ -1,5 +1,5 @@
 import { prisma } from '../db/prisma.js';
-import { User } from '@prisma/client';
+import { User } from '../generated/prisma/client.js';
 
 export interface CreateUserData {
   name: string;

@@ -1,8 +1,8 @@
 import { prisma } from '../db/prisma.js';
-import { Question as PrismaQuestion, QuestionOption as PrismaQuestionOption, QuestionType as PrismaQuestionType, PrismaClient } from '@prisma/client';
+import { Question as PrismaQuestion, QuestionOption as PrismaQuestionOption, QuestionType as PrismaQuestionType, PrismaClient } from '../generated/prisma/client.js';
 import { Question, QuestionOption, QuestionType, PaginatedResponse } from '@bokken/shared';
 import { AppError } from '../utils/errors.js';
-import { ContentSyncEntityType } from '@prisma/client';
+import { ContentSyncEntityType } from '../generated/prisma/client.js';
 import { recordQuestionUpsert, recordTombstone } from '../services/contentSyncRecorder.js';
 import { ensureQuestionRevision } from '../services/questionRevision.js';
 

@@ -1,4 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { PageHeader } from '../components/ui/PageHeader.js';
+import { Play, LayoutDashboard } from 'lucide-react';
+import { liveQuery } from 'dexie';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { calculateQuizSummary, DiscursiveAssessment, FocusWithCount, QuestionType, QuizMode, QuizQuestionStatus, QuizSessionDetail, SubjectWithCount } from '@bokken/shared';
 import { useAuth } from '../context/AuthContext.js';
@@ -9,6 +12,15 @@ import { AnsweredQuestionFeedback } from '../components/quiz/AnsweredQuestionFee
 import { QuizResultReview } from '../components/quiz/QuizResultReview.js';
 import { listFoci, listSubjects } from '../services/contentApi.js';
 import { answerQuiz, completeQuiz, createQuiz, getOfflineCorrectionPackage, getQuiz, revealQuizAnswer, skipQuiz } from '../services/quizApi.js';
+
+function QuizLayout({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <>
+      <PageHeader title={title} width="max-w-3xl" />
+      <main className="mx-auto max-w-3xl space-y-5 px-4 py-6 sm:px-6">{children}</main>
+    </>
+  );
+}
 
 export const QuizPage: React.FC = () => {
   const { id } = useParams();
@@ -50,7 +62,11 @@ export const QuizPage: React.FC = () => {
 
   useEffect(() => {
     if (!user || id) return;
-    listLocalQuizSessionsForActiveAccount(user.id).then(setPreparedSessions).catch(() => setPreparedSessions([]));
+    const subscription = liveQuery(() => listLocalQuizSessionsForActiveAccount(user.id)).subscribe({
+      next: sessions => setPreparedSessions(sessions.filter(item => item.state === 'ACTIVE')),
+      error: () => setPreparedSessions([])
+    });
+    return () => subscription.unsubscribe();
   }, [user?.id, id]);
 
   useEffect(() => {
@@ -231,17 +247,21 @@ export const QuizPage: React.FC = () => {
     if (!token) return;
     setBusy(true); setError('');
     const operation = `complete:${id}`;
-    try { setSession(await completeQuiz(id, operationKeyFor(operation), token)); delete operationKeys.current[operation]; setReviewingId(null); }
+    try {
+      const completed = await completeQuiz(id, operationKeyFor(operation), token);
+      await persistServerQuizSessionForActiveAccount(completed.userId, completed);
+      setSession(completed);
+      delete operationKeys.current[operation];
+      setReviewingId(null);
+    }
     catch (err: any) { setError(err.message); }
     finally { setBusy(false); }
   };
 
   if (!id) return (
-    <main className="max-w-3xl mx-auto p-6 space-y-5">
-      <Link to="/" className="text-sm text-blue-800">← Painel</Link>
-      <h1 className="text-2xl font-bold">Configurar quiz</h1>
+    <QuizLayout title="Configurar quiz">
       {offlinePreparationWarning && <p role="status" className="text-amber-800">{offlinePreparationWarning}</p>}
-      {preparedSessions.length > 0 && <section aria-label="Sessões preparadas para estudar offline" className="rounded border p-4 space-y-2"><h2 className="font-semibold">Sessões preparadas neste dispositivo</h2>{preparedSessions.map(item => <p key={item.id}><Link className="text-blue-800 underline" to={`/quiz/sessions/${item.id}`}>{item.state === 'COMPLETED' ? 'Revisar sessão' : 'Iniciar/retomar sessão'} · {item.totalQuestions} questões · {new Date(item.cachedAt).toLocaleString()}</Link></p>)}</section>}
+      {preparedSessions.length > 0 && <section aria-label="Sessões preparadas para estudar offline" className="rounded border p-4 space-y-2"><h2 className="font-semibold">Sessões preparadas neste dispositivo</h2>{preparedSessions.map(item => <p key={item.id}><Link className="text-blue-800 underline" to={`/quiz/sessions/${item.id}`}>Iniciar/retomar sessão · {item.totalQuestions} questões · {new Date(item.cachedAt).toLocaleString()}</Link></p>)}</section>}
       {error && <p role="alert" className="text-red-700">{error}</p>}
       <label className="block">Modo<select className="block w-full border rounded p-2" value={mode} onChange={event => setMode(event.target.value as QuizMode)}>
         <option value={QuizMode.SUBJECT}>Por matéria</option><option value={QuizMode.FOCUS}>Por foco</option>
@@ -253,30 +273,37 @@ export const QuizPage: React.FC = () => {
       <fieldset><legend>Tipos de pergunta</legend>{[[QuestionType.MULTIPLE_CHOICE, 'Múltipla escolha'], [QuestionType.DISCURSIVE, 'Discursiva']].map(([type, label]) => <label key={type} className="mr-4"><input type="checkbox" checked={types.includes(type as QuestionType)} onChange={event => setTypes(old => event.target.checked ? [...old, type as QuestionType] : old.filter(value => value !== type))} /> {label}</label>)}</fieldset>
       <label className="block">Quantidade (vazio = todas disponíveis)<input className="block border rounded p-2" type="number" min="1" max="200" value={limit} onChange={event => setLimit(event.target.value)} /></label>
       <button disabled={busy || types.length === 0} onClick={createSession} className="px-4 py-2 rounded bg-slate-900 text-white disabled:opacity-50">{busy ? 'Criando…' : 'Iniciar quiz'}</button>
-    </main>
+    </QuizLayout>
   );
 
-  if (!session) return <main className="p-8">{error || 'Carregando sessão…'}</main>;
+  if (!session) return <QuizLayout title="Quiz">{error || 'Carregando sessão…'}</QuizLayout>;
   const summary = calculateQuizSummary(session);
   if (session.finishedAt) return (
-    <main className="max-w-3xl mx-auto p-6 space-y-5">
-      <h1 className="text-2xl font-bold">Resultado do quiz</h1>
+    <QuizLayout title="Resultado do quiz">
       {(isOfflineSession || !isOnline || session.isProvisional) && <p role="status" className="rounded bg-amber-50 p-3">Resultado provisório, salvo neste dispositivo. O servidor recalculará a pontuação quando sincronizar.</p>}
       <QuizResultReview session={session} />
-      <Link className="text-blue-800" to="/quiz">Novo quiz</Link> · <Link className="text-blue-800" to="/">Painel</Link>
-    </main>
+      <div className="grid max-w-md grid-cols-2 gap-2.5 sm:gap-3">
+        <Link to="/quiz" className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-bokken-pine text-sm font-semibold text-white shadow-sm transition hover:bg-bokken-pine-light sm:gap-2">
+          <Play aria-hidden="true" className="h-4 w-4 fill-current" />
+          Novo quiz
+        </Link>
+        <Link to="/" className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white text-sm font-semibold text-bokken-navy shadow-sm transition hover:bg-slate-50 sm:gap-2">
+          <LayoutDashboard size={17} aria-hidden="true" />
+          Voltar ao painel
+        </Link>
+      </div>
+    </QuizLayout>
   );
 
-  if (!current) return <main className="max-w-2xl mx-auto p-6 space-y-4"><p>Todas as perguntas foram respondidas ou puladas.</p>{(isOfflineSession || !isOnline) && <p role="status" className="text-amber-800">A conclusão ficará pendente até sincronizar. As respostas locais são provisórias.</p>}{error && <p role="alert" className="text-red-700">{error}</p>}<button disabled={busy} onClick={advanceOrComplete} className="px-4 py-2 rounded bg-slate-900 text-white">Concluir quiz</button></main>;
+  if (!current) return <QuizLayout title="Quiz"><p>Todas as perguntas foram respondidas ou puladas.</p>{(isOfflineSession || !isOnline) && <p role="status" className="text-amber-800">A conclusão ficará pendente até sincronizar. As respostas locais são provisórias.</p>}{error && <p role="alert" className="text-red-700">{error}</p>}<button disabled={busy} onClick={advanceOrComplete} className="px-4 py-2 rounded bg-slate-900 text-white">Concluir quiz</button></QuizLayout>;
   const question = current.snapshot;
   const reviewing = current.status === QuizQuestionStatus.ANSWERED;
-  return <main className="max-w-3xl mx-auto p-6 space-y-5">
-    <Link to="/">← Painel</Link>
+  return <QuizLayout title="Quiz">
     {(isOfflineSession || !isOnline || session.isProvisional) && <p role="status" className="rounded border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">Sessão armazenada neste dispositivo. Pacotes de correção compatíveis permitem feedback offline; resultados locais são provisórios e o servidor os recalcula ao sincronizar.</p>}
     {offlinePreparationWarning && <p role="status" className="text-amber-800">{offlinePreparationWarning}</p>}
     <p>Pergunta {current.position + 1} de {session.totalQuestions} · Respondidas {summary.totalAnswered} · Puladas {summary.totalSkipped}</p>
     <article className="bg-white p-6 rounded-xl border space-y-4">
-      <h1 className="text-xl font-semibold whitespace-pre-wrap">{question.statement}</h1>
+      <h2 className="text-xl font-semibold whitespace-pre-wrap">{question.statement}</h2>
       {reviewing ? <AnsweredQuestionFeedback question={current} isLast={!session.questions.some(item => item.status === QuizQuestionStatus.PENDING)} onAdvance={advanceOrComplete} busy={busy} /> : <>
         {question.type === QuestionType.MULTIPLE_CHOICE ? <div className="space-y-2">{question.options.map(option => <label key={option.id} className="block border rounded-lg p-3"><input type="radio" name="answer" value={option.id} checked={selectedOption === option.id} disabled={busy} onChange={() => setSelectedOption(option.id)} /> {option.text}</label>)}<button disabled={!selectedOption || busy} className="px-4 py-2 bg-slate-900 text-white rounded disabled:opacity-50" onClick={() => submitAnswer({ type: question.type, selectedOptionId: selectedOption, idempotencyKey: answerKeyFor(current.id), timeSpentSeconds: 0 })}>Responder</button></div>
           : <div className="space-y-3">{!revealed ? <button disabled={busy} onClick={revealExpectedAnswer} className="px-4 py-2 border rounded disabled:opacity-50">Mostrar resposta esperada</button> : <><p className="text-slate-600">Resposta esperada: {revealed.expectedAnswer}</p>{revealed.explanation && <p className="text-slate-600">{revealed.explanation}</p>}<button disabled={busy} onClick={() => submitAnswer({ type: question.type, assessment: DiscursiveAssessment.CORRECT, idempotencyKey: answerKeyFor(current.id), timeSpentSeconds: 0 })} className="mr-2 px-4 py-2 bg-emerald-700 text-white rounded">Acertei</button><button disabled={busy} onClick={() => submitAnswer({ type: question.type, assessment: DiscursiveAssessment.INCORRECT, idempotencyKey: answerKeyFor(current.id), timeSpentSeconds: 0 })} className="px-4 py-2 bg-red-700 text-white rounded">Errei</button></>}</div>}
@@ -284,5 +311,5 @@ export const QuizPage: React.FC = () => {
         <button disabled={busy} onClick={skipQuestion} className="border rounded px-4 py-2 disabled:opacity-50">Pular</button>
       </>}
     </article>
-  </main>;
+  </QuizLayout>;
 };

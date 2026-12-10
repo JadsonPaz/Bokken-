@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { Prisma, PrismaClient } from '@prisma/client';
+import { Prisma, PrismaClient } from '../generated/prisma/client.js';
 import { SRS_CONFIG, srsCardStatus, isSrsMastered, scheduleSrsReview, SrsProgressState, SrsReviewSubmission } from '@bokken/shared';
 import { prisma } from '../db/prisma.js';
 import { AppError } from '../utils/errors.js';
@@ -168,7 +168,11 @@ export class SrsService {
       deletedAt: null,
       subject: { deletedAt: null, ...(filters.subjectId ? { id: filters.subjectId } : {}), focus: { userId, deletedAt: null, ...(filters.focusId ? { id: filters.focusId } : {}) } }
     };
-    const questions = await this.db.question.findMany({ where: questionWhere, include: { subject: { include: { focus: true } }, revisions: { orderBy: { revision: 'desc' }, take: 1 } }, orderBy: { updatedAt: 'desc' } });
+    const questions = await this.db.question.findMany({ where: questionWhere, select: {
+      id: true, type: true, statement: true, subjectId: true,
+      subject: { select: { name: true, focusId: true, focus: { select: { name: true } } } },
+      revisions: { orderBy: { revision: 'desc' }, take: 1, select: { id: true, revision: true, contentHash: true, presentation: true } }
+    }, orderBy: { updatedAt: 'desc' } });
     const revisionIds = questions.flatMap(q => q.revisions.map(revision => revision.id));
     const progressRows = await this.db.questionSRSProgress.findMany({ where: { userId, revisionId: { in: revisionIds } } });
     const byRevision = new Map(progressRows.map(row => [row.revisionId, row]));
@@ -218,13 +222,14 @@ export class SrsService {
 
   async getCorrectionPackages(userId: string, items: { questionId: string; revisionId: string }[]) {
     const output: Array<{ userId: string; questionId: string; revisionId: string; revision: number; contentHash: string; presentation: Prisma.JsonValue; correction: Prisma.JsonValue; questionType: string }> = [];
+    const revisions = await this.db.questionRevision.findMany({ where: {
+      id: { in: items.map(item => item.revisionId) },
+      question: { deletedAt: null, subject: { deletedAt: null, focus: { userId, deletedAt: null } } }
+    } });
+    const byId = new Map(revisions.map(revision => [revision.id, revision]));
     for (const item of items) {
-      const revision = await this.db.questionRevision.findFirst({ where: {
-        id: item.revisionId,
-        questionId: item.questionId,
-        question: { deletedAt: null, subject: { deletedAt: null, focus: { userId, deletedAt: null } } }
-      } });
-      if (!revision) throw new AppError('Uma pergunta ou versão não está disponível para esta conta.', 404);
+      const revision = byId.get(item.revisionId);
+      if (!revision || revision.questionId !== item.questionId) throw new AppError('Uma pergunta ou versão não está disponível para esta conta.', 404);
       output.push({ userId, questionId: item.questionId, revisionId: revision.id, revision: revision.revision, contentHash: revision.contentHash, presentation: revision.presentation, correction: revision.correction, questionType: (revision.presentation as { type: string }).type });
     }
     return { packages: output };

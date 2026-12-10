@@ -13,7 +13,7 @@ export const ProtectedRoute: React.FC<{ children: React.ReactElement }> = ({ chi
         <div className="w-12 h-12 rounded-2xl bg-bokken-navy flex items-center justify-center text-white mb-4 shadow-md animate-pulse">
           <BookOpen className="w-6 h-6" />
         </div>
-        <p className="text-sm font-medium text-slate-500">Iniciando Bokken Estudos...</p>
+        <p role="status" className="text-sm font-medium text-slate-500">Iniciando Bokken Estudos...</p>
       </div>
     );
   }
@@ -22,5 +22,5 @@ export const ProtectedRoute: React.FC<{ children: React.ReactElement }> = ({ chi
     return <Navigate to="/login" state={{ from: location }} replace />;
   }
 
-  return children;
+  return <React.Fragment key={user.id}>{children}</React.Fragment>;
 };

@@ -1,10 +1,11 @@
+import { createClient } from '../db/createClient.js';
 import { after, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { cpSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import { writeFileSync, cpSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { resolve, join } from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient } from '../generated/prisma/client.js';
 import { ContentSyncService } from '../services/contentSyncService.js';
 import { contentSyncPageSchema } from '@bokken/shared';
 
@@ -38,7 +39,7 @@ describe('Content sync — backfill de migração com dados legados', () => {
     assert.notEqual(databaseName.toLowerCase(), 'bokken_backfill_test');
     assert.ok(['127.0.0.1', 'localhost'].includes(url.hostname) && url.port === '5433', 'O backfill usa somente o PostgreSQL Docker local na porta 5433.');
 
-    const adminDb = new PrismaClient({ datasources: { db: { url: databaseUrl } } });
+    const adminDb = createClient(databaseUrl);
     await adminDb.$connect();
     const [target] = await adminDb.$queryRaw<Array<{ database: string; port: number; user: string }>>`SELECT current_database() AS database, inet_server_port() AS port, current_user AS user`;
     assert.equal(target.database, databaseName);
@@ -50,7 +51,7 @@ describe('Content sync — backfill de migração com dados legados', () => {
     const schemaUrl = new URL(databaseUrl);
     schemaUrl.searchParams.set('schema', schemaName);
     isolatedDatabaseUrl = schemaUrl.toString();
-    db = new PrismaClient({ datasources: { db: { url: isolatedDatabaseUrl } } });
+    db = createClient(isolatedDatabaseUrl);
     await db.$connect();
     const [isolatedTarget] = await db.$queryRaw<Array<{ database: string; port: number; schema: string }>>`SELECT current_database() AS database, inet_server_port() AS port, current_schema() AS schema`;
     assert.equal(isolatedTarget.database, databaseName);
@@ -70,8 +71,10 @@ describe('Content sync — backfill de migração com dados legados', () => {
     cpSync(join(prismaDir, 'schema.prisma'), join(temporaryPrismaDir, 'schema.prisma'));
     for (const name of migrationNames) cpSync(join(originalMigrations, name), join(tempMigrations, name), { recursive: true });
     const prismaCli = resolve(process.cwd(), '../../node_modules/prisma/build/index.js');
+    const configPath = join(temporaryPrismaDir, 'prisma.config.mjs');
+    writeFileSync(configPath, "export default { schema: './schema.prisma', migrations: {path:'./migrations'}, datasource: {url: process.env.DATABASE_URL} };");
     const migrationEnv = { ...process.env, DATABASE_URL: isolatedDatabaseUrl };
-    execFileSync(process.execPath, [prismaCli, 'migrate', 'deploy', '--schema', join(temporaryPrismaDir, 'schema.prisma')], {
+    execFileSync(process.execPath, [prismaCli, 'migrate', 'deploy', '--config', configPath], {
       cwd: process.cwd(), env: migrationEnv, stdio: 'pipe', encoding: 'utf8'
     });
 
@@ -235,10 +238,10 @@ describe('Content sync — backfill de migração com dados legados', () => {
       .map(entry => entry.name)) {
       cpSync(join(originalMigrations, name), join(tempMigrations, name), { recursive: true });
     }
-    const revisionMigration = join(tempMigrations, '20261120000000_add_question_revisions', 'migration.sql');
-    const revisionSql = await import('node:fs/promises').then(fs => fs.readFile(revisionMigration, 'utf8'));
-    await import('node:fs/promises').then(fs => fs.writeFile(revisionMigration, revisionSql.replaceAll('digest(', 'public.digest(')));
-    execFileSync(process.execPath, [prismaCli, 'migrate', 'deploy', '--schema', join(temporaryPrismaDir, 'schema.prisma')], {
+    // The isolated schema needs access to pgcrypto installed in public. Prisma
+    // Migrate restricts its search_path; expose only the required overload here.
+    await db.$executeRawUnsafe("CREATE FUNCTION digest(text, text) RETURNS bytea LANGUAGE sql IMMUTABLE STRICT AS 'SELECT public.digest($1, $2)'");
+    execFileSync(process.execPath, [prismaCli, 'migrate', 'deploy', '--config', configPath], {
       cwd: process.cwd(), env: migrationEnv, stdio: 'pipe', encoding: 'utf8'
     });
 

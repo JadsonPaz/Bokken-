@@ -129,6 +129,7 @@ export const QuestionForm: React.FC<QuestionFormProps> = ({
           ].map(opt => (
             <button
               key={opt.value}
+              aria-pressed={type === opt.value}
               type="button"
               onClick={() => handleTypeChange(opt.value)}
               className={`flex-1 py-2 px-4 rounded-lg text-sm font-medium border transition ${
@@ -145,10 +146,10 @@ export const QuestionForm: React.FC<QuestionFormProps> = ({
 
       {/* Enunciado */}
       <div>
-        <label className="block text-sm font-medium text-slate-700 mb-1">
+        <label htmlFor="Question-statement" className="block text-sm font-medium text-slate-700 mb-1">
           Enunciado <span className="text-red-500">*</span>
         </label>
-        <textarea
+        <textarea id="Question-statement"
           value={statement}
           onChange={e => setStatement(e.target.value)}
           rows={3}
@@ -171,6 +172,7 @@ export const QuestionForm: React.FC<QuestionFormProps> = ({
                 <input
                   type="radio"
                   name="correct"
+                  aria-label={`Marcar alternativa ${idx + 1} como correta`}
                   checked={opt.isCorrect}
                   onChange={() => updateOption(idx, 'isCorrect', true)}
                   className="shrink-0 accent-bokken-navy"
@@ -178,6 +180,7 @@ export const QuestionForm: React.FC<QuestionFormProps> = ({
                 />
                 <input
                   type="text"
+                  aria-label={`Alternativa ${idx + 1}`}
                   value={opt.text}
                   onChange={e => updateOption(idx, 'text', e.target.value)}
                   placeholder={`Alternativa ${idx + 1}`}
@@ -213,10 +216,10 @@ export const QuestionForm: React.FC<QuestionFormProps> = ({
       {/* Resposta Esperada (Discursiva) */}
       {type === QuestionType.DISCURSIVE && (
         <div>
-          <label className="block text-sm font-medium text-slate-700 mb-1">
+          <label htmlFor="Question-expected" className="block text-sm font-medium text-slate-700 mb-1">
             Resposta Esperada <span className="text-red-500">*</span>
           </label>
-          <textarea
+          <textarea id="Question-expected"
             value={expectedAnswer}
             onChange={e => setExpectedAnswer(e.target.value)}
             rows={4}
@@ -228,10 +231,10 @@ export const QuestionForm: React.FC<QuestionFormProps> = ({
 
       {/* Justificativa/Explicação (Opcional) */}
       <div>
-        <label className="block text-sm font-medium text-slate-700 mb-1">
+        <label htmlFor="Question-explanation" className="block text-sm font-medium text-slate-700 mb-1">
           Justificativa <span className="text-xs text-slate-400 font-normal">(opcional)</span>
         </label>
-        <textarea
+        <textarea id="Question-explanation"
           value={explanation}
           onChange={e => setExplanation(e.target.value)}
           rows={2}
@@ -241,7 +244,7 @@ export const QuestionForm: React.FC<QuestionFormProps> = ({
       </div>
 
       {error && (
-        <p className="text-sm text-red-600 bg-red-50 px-3 py-2 rounded-lg border border-red-200">{error}</p>
+        <p role="alert" className="text-sm text-red-600 bg-red-50 px-3 py-2 rounded-lg border border-red-200">{error}</p>
       )}
 
       <div className="flex gap-3 pt-1">

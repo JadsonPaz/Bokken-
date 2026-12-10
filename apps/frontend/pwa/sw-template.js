@@ -34,10 +34,10 @@ self.addEventListener('fetch', event => {
   if (request.headers.has('authorization')) return;
 
   if (request.mode === 'navigate') {
-    event.respondWith(fetch(request).catch(async () => {
+    event.respondWith((async () => {
       const cache = await caches.open(CACHE_NAME);
-      return (await cache.match(APP_SHELL_PATH)) ?? Response.error();
-    }));
+      return (await cache.match(APP_SHELL_PATH)) ?? fetch(request);
+    })());
     return;
   }
 
