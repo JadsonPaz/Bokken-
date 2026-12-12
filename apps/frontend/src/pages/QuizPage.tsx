@@ -5,13 +5,14 @@ import { liveQuery } from 'dexie';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { calculateQuizSummary, DiscursiveAssessment, FocusWithCount, QuestionType, QuizMode, QuizQuestionStatus, QuizSessionDetail, SubjectWithCount } from '@bokken/shared';
 import { useAuth } from '../context/AuthContext.js';
-import { ApiError } from '../services/api.js';
+
 import { completeOfflineSession, getLocalQuizSessionForActiveAccount, listLocalQuizSessionsForActiveAccount, persistOfflineCorrectionPackageForActiveAccount, persistServerQuizSessionForActiveAccount, recordOfflineAnswer, recordOfflineSkip } from '../db/quizSessions.js';
 import type { LocalQuizSession } from '../db/types.js';
 import { AnsweredQuestionFeedback } from '../components/quiz/AnsweredQuestionFeedback.js';
 import { QuizResultReview } from '../components/quiz/QuizResultReview.js';
-import { listFoci, listSubjects } from '../services/contentApi.js';
-import { answerQuiz, completeQuiz, createQuiz, getOfflineCorrectionPackage, getQuiz, revealQuizAnswer, skipQuiz } from '../services/quizApi.js';
+import { getLocalFoci, getLocalSubjects } from '../db/contentQueries.js';
+import { createQuiz, notifyWrite } from '../db/offline.js';
+import { getOfflineCorrectionPackage, getQuiz } from '../services/quizApi.js';
 
 function QuizLayout({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -41,14 +42,9 @@ export const QuizPage: React.FC = () => {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [offlinePreparationWarning, setOfflinePreparationWarning] = useState('');
-  const [isOfflineSession, setIsOfflineSession] = useState(false);
+
   const [preparedSessions, setPreparedSessions] = useState<LocalQuizSession[]>([]);
   const sessionLoadSequence = useRef(0);
-  const answerKeys = useRef<Record<string, string>>({});
-  const answerKeyFor = (questionId: string) => answerKeys.current[questionId] ?? (answerKeys.current[questionId] = crypto.randomUUID());
-  const operationKeys = useRef<Record<string, string>>({});
-  const operationKeyFor = (operation: string) => operationKeys.current[operation] ?? (operationKeys.current[operation] = crypto.randomUUID());
-
   const cacheSessionForOffline = async (userId: string, detail: QuizSessionDetail, authToken: string) => {
     await persistServerQuizSessionForActiveAccount(userId, detail);
     try {
@@ -82,13 +78,14 @@ export const QuizPage: React.FC = () => {
   }, [user?.id, id]);
 
   useEffect(() => {
-    if (!token || id) return;
-    listFoci(token).then(async fociResult => {
-      setFoci(fociResult);
-      const subjectsByFocus = await Promise.all(fociResult.map(focus => listSubjects(focus.id, token)));
-      setSubjects(subjectsByFocus.flat());
-    }).catch(err => setError(err.message || 'Não foi possível carregar os conteúdos.'));
-  }, [token, id]);
+    if (!user || id) return;
+    const sub = liveQuery(async () => {
+      const foci = await getLocalFoci(user.id);
+      const subjects = await Promise.all(foci.map(f => getLocalSubjects(user.id, f.id)));
+      return { foci, subjects: subjects.flat() };
+    }).subscribe(({ foci, subjects }) => { setFoci(foci); setSubjects(subjects); });
+    return () => sub.unsubscribe();
+  }, [user?.id, id]);
 
   useEffect(() => {
     const sequence = ++sessionLoadSequence.current;
@@ -100,34 +97,30 @@ export const QuizPage: React.FC = () => {
       if (!isCurrent()) return;
       if (!local) throw new Error('Esta sessão ainda não foi salva neste dispositivo. Abra-a online antes de desconectar.');
       setSession(local);
-      setIsOfflineSession(true);
+      const missing = local.questions.some(q => q.status === QuizQuestionStatus.PENDING &&
+        (q.snapshot.type === QuestionType.DISCURSIVE ? !q.snapshot.expectedAnswer : q.snapshot.options.some(o => o.isCorrect === undefined)));
+      if (missing && token && navigator.onLine) {
+        const corrections = await getOfflineCorrectionPackage(id, token);
+        await persistOfflineCorrectionPackageForActiveAccount(user.id, corrections);
+        if (isCurrent()) setSession(await getLocalQuizSessionForActiveAccount(user.id, id));
+      }
+
     };
 
     setSession(null);
-    setIsOfflineSession(false);
+
     setError('');
-    if (isOnline && token) {
-      getQuiz(id, token).then(async result => {
+    loadLocal().catch(async err => {
+      if (!isCurrent()) return;
+      if (!navigator.onLine || !token) { setError(err.message); return; }
+      try {
+        const result = await getQuiz(id, token);
         await cacheSessionForOffline(user.id, result, token);
-        if (!isCurrent()) return;
-        setSession(await getLocalQuizSessionForActiveAccount(user.id, id) ?? result);
-        setIsOfflineSession(false);
-      }).catch(async err => {
-        if (!isCurrent()) return;
-        if (err instanceof ApiError && err.status === 0) {
-          try { await loadLocal(); }
-          catch (localError: any) { if (isCurrent()) setError(localError.message || 'Não foi possível recuperar a sessão local.'); }
-        } else {
-          setError(err.message || 'Não foi possível carregar o quiz.');
-        }
-      });
-    } else {
-      loadLocal().catch((localError: any) => {
-        if (isCurrent()) setError(localError.message || 'Não foi possível recuperar a sessão local.');
-      });
-    }
+        await loadLocal();
+      } catch (error: any) { if (isCurrent()) setError(error.message); }
+    });
     return () => { cancelled = true; };
-  }, [token, user?.id, id, isOnline]);
+  }, [token, user?.id, id]);
 
   const current = useMemo(() => {
     if (!session) return undefined;
@@ -141,7 +134,7 @@ export const QuizPage: React.FC = () => {
   }, [current?.id]);
 
   const createSession = async () => {
-    if (!token || !user || !isOnline) return;
+    if (!token || !user) return;
     setBusy(true); setError('');
     try {
       const created = await createQuiz({
@@ -151,111 +144,52 @@ export const QuizPage: React.FC = () => {
         ...(mode === QuizMode.GENERAL_CUSTOM ? { focusIds } : {}),
         types, limit: limit === '' ? null : Number(limit)
       }, token);
-      await cacheSessionForOffline(user.id, created, token);
+
       navigate(`/quiz/sessions/${created.id}`);
     } catch (err: any) { setError(err.message); }
     finally { setBusy(false); }
   };
 
-  const refreshSession = async () => {
-    if (!token || !id || !user || !isOnline) return null;
-    const updated = await getQuiz(id, token);
-    await cacheSessionForOffline(user.id, updated, token);
-    setSession(await getLocalQuizSessionForActiveAccount(user.id, id) ?? updated);
-    setIsOfflineSession(false);
-    return updated;
+  const saveProgress = async (write: () => Promise<unknown>, review: string | null = null) => {
+    if (!user || !id || busy) return;
+    setBusy(true);
+    setError('');
+    try {
+      await write();
+      notifyWrite();
+      setSession(await getLocalQuizSessionForActiveAccount(user.id, id));
+      setReviewingId(review);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Não foi possível salvar a sessão.');
+    } finally {
+      setBusy(false);
+    }
   };
 
-  const submitAnswer = async (payload: unknown) => {
-    if (!id || !current) return;
-    if (!isOnline || isOfflineSession) {
-      if (!user) return;
-      setBusy(true); setError('');
-      try {
-        const answer = payload as { type: QuestionType; selectedOptionId?: string; assessment?: DiscursiveAssessment; timeSpentSeconds: number };
-        await recordOfflineAnswer(user.id, id, current.id, answer);
-        setSession(await getLocalQuizSessionForActiveAccount(user.id, id));
-        setReviewingId(current.id);
-      } catch (err: any) { setError(err.message || 'Não foi possível salvar a resposta offline.'); }
-      finally { setBusy(false); }
-      return;
-    }
-    if (!token) return;
-    setBusy(true); setError('');
-    try {
-      await answerQuiz(id, current.id, payload, token);
-      const updated = await refreshSession();
-      if (updated) setReviewingId(current.id);
-    } catch (err: any) { setError(err.message); }
-    finally { setBusy(false); }
+  const submitAnswer = (answer: Parameters<typeof recordOfflineAnswer>[3]) => {
+    if (user && id && current) return saveProgress(() => recordOfflineAnswer(user.id, id, current.id, answer), current.id);
   };
 
-  const skipQuestion = async () => {
-    if (!id || !current) return;
-    if (!isOnline || isOfflineSession) {
-      if (!user) return;
-      setBusy(true); setError('');
-      try {
-        await recordOfflineSkip(user.id, id, current.id);
-        setReviewingId(null);
-        setSession(await getLocalQuizSessionForActiveAccount(user.id, id));
-      } catch (err: any) { setError(err.message || 'Não foi possível pular a pergunta offline.'); }
-      finally { setBusy(false); }
+  const skipQuestion = () => {
+    if (user && id && current) return saveProgress(() => recordOfflineSkip(user.id, id, current.id));
+  };
+
+  const revealExpectedAnswer = () => {
+    const snapshot = current?.snapshot;
+    if (!snapshot?.expectedAnswer) {
+      setError('Gabarito indisponível. Sincronize a sessão para continuar.');
       return;
     }
-    if (!token) return;
-    setBusy(true); setError('');
-    try {
-      const operation = `skip:${id}:${current.id}`;
-      await skipQuiz(id, current.id, operationKeyFor(operation), token);
-      delete operationKeys.current[operation];
+    setRevealed({ expectedAnswer: snapshot.expectedAnswer, explanation: snapshot.explanation ?? null });
+  };
+
+  const advanceOrComplete = () => {
+    if (!user || !id || !session) return;
+    if (session.questions.some(question => question.status === QuizQuestionStatus.PENDING)) {
       setReviewingId(null);
-      await refreshSession();
-    } catch (err: any) { setError(err.message); }
-    finally { setBusy(false); }
-  };
-
-  const revealExpectedAnswer = async () => {
-    if (!id || !current) return;
-    if (!isOnline || isOfflineSession) {
-      if (current.snapshot.type !== QuestionType.DISCURSIVE || !current.snapshot.expectedAnswer) {
-        setError('Pacote de correção discursiva ausente ou incompatível. Conecte-se para prepará-lo.');
-        return;
-      }
-      setRevealed({ expectedAnswer: current.snapshot.expectedAnswer, explanation: current.snapshot.explanation ?? null });
       return;
     }
-    if (!token) return;
-    setBusy(true); setError('');
-    try { setRevealed(await revealQuizAnswer(id, current.id, token)); }
-    catch (err: any) { setError(err.message); }
-    finally { setBusy(false); }
-  };
-
-  const advanceOrComplete = async () => {
-    if (!id || !session) return;
-    const hasPending = session.questions.some(question => question.status === QuizQuestionStatus.PENDING);
-    if (hasPending) { setReviewingId(null); return; }
-    if (!isOnline || isOfflineSession) {
-      if (!user) return;
-      setBusy(true); setError('');
-      try { await completeOfflineSession(user.id, id); setSession(await getLocalQuizSessionForActiveAccount(user.id, id)); setReviewingId(null); }
-      catch (err: any) { setError(err.message); }
-      finally { setBusy(false); }
-      return;
-    }
-    if (!token) return;
-    setBusy(true); setError('');
-    const operation = `complete:${id}`;
-    try {
-      const completed = await completeQuiz(id, operationKeyFor(operation), token);
-      await persistServerQuizSessionForActiveAccount(completed.userId, completed);
-      setSession(completed);
-      delete operationKeys.current[operation];
-      setReviewingId(null);
-    }
-    catch (err: any) { setError(err.message); }
-    finally { setBusy(false); }
+    return saveProgress(() => completeOfflineSession(user.id, id));
   };
 
   if (!id) return (
@@ -280,7 +214,7 @@ export const QuizPage: React.FC = () => {
   const summary = calculateQuizSummary(session);
   if (session.finishedAt) return (
     <QuizLayout title="Resultado do quiz">
-      {(isOfflineSession || !isOnline || session.isProvisional) && <p role="status" className="rounded bg-amber-50 p-3">Resultado provisório, salvo neste dispositivo. O servidor recalculará a pontuação quando sincronizar.</p>}
+      {(!isOnline || session.isProvisional) && <p role="status" className="rounded bg-amber-50 p-3">Resultado provisório, salvo neste dispositivo. O servidor recalculará a pontuação quando sincronizar.</p>}
       <QuizResultReview session={session} />
       <div className="grid max-w-md grid-cols-2 gap-2.5 sm:gap-3">
         <Link to="/quiz" className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-bokken-pine text-sm font-semibold text-white shadow-sm transition hover:bg-bokken-pine-light sm:gap-2">
@@ -295,18 +229,18 @@ export const QuizPage: React.FC = () => {
     </QuizLayout>
   );
 
-  if (!current) return <QuizLayout title="Quiz"><p>Todas as perguntas foram respondidas ou puladas.</p>{(isOfflineSession || !isOnline) && <p role="status" className="text-amber-800">A conclusão ficará pendente até sincronizar. As respostas locais são provisórias.</p>}{error && <p role="alert" className="text-red-700">{error}</p>}<button disabled={busy} onClick={advanceOrComplete} className="px-4 py-2 rounded bg-slate-900 text-white">Concluir quiz</button></QuizLayout>;
+  if (!current) return <QuizLayout title="Quiz"><p>Todas as perguntas foram respondidas ou puladas.</p>{(!isOnline || session.isProvisional) && <p role="status" className="text-amber-800">A conclusão ficará pendente até sincronizar. As respostas locais são provisórias.</p>}{error && <p role="alert" className="text-red-700">{error}</p>}<button disabled={busy} onClick={advanceOrComplete} className="px-4 py-2 rounded bg-slate-900 text-white">Concluir quiz</button></QuizLayout>;
   const question = current.snapshot;
   const reviewing = current.status === QuizQuestionStatus.ANSWERED;
   return <QuizLayout title="Quiz">
-    {(isOfflineSession || !isOnline || session.isProvisional) && <p role="status" className="rounded border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">Sessão armazenada neste dispositivo. Pacotes de correção compatíveis permitem feedback offline; resultados locais são provisórios e o servidor os recalcula ao sincronizar.</p>}
+    {(!isOnline || session.isProvisional) && <p role="status" className="rounded border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">Sessão armazenada neste dispositivo. Pacotes de correção compatíveis permitem feedback offline; resultados locais são provisórios e o servidor os recalcula ao sincronizar.</p>}
     {offlinePreparationWarning && <p role="status" className="text-amber-800">{offlinePreparationWarning}</p>}
     <p>Pergunta {current.position + 1} de {session.totalQuestions} · Respondidas {summary.totalAnswered} · Puladas {summary.totalSkipped}</p>
     <article className="bg-white p-6 rounded-xl border space-y-4">
       <h2 className="text-xl font-semibold whitespace-pre-wrap">{question.statement}</h2>
       {reviewing ? <AnsweredQuestionFeedback question={current} isLast={!session.questions.some(item => item.status === QuizQuestionStatus.PENDING)} onAdvance={advanceOrComplete} busy={busy} /> : <>
-        {question.type === QuestionType.MULTIPLE_CHOICE ? <div className="space-y-2">{question.options.map(option => <label key={option.id} className="block border rounded-lg p-3"><input type="radio" name="answer" value={option.id} checked={selectedOption === option.id} disabled={busy} onChange={() => setSelectedOption(option.id)} /> {option.text}</label>)}<button disabled={!selectedOption || busy} className="px-4 py-2 bg-slate-900 text-white rounded disabled:opacity-50" onClick={() => submitAnswer({ type: question.type, selectedOptionId: selectedOption, idempotencyKey: answerKeyFor(current.id), timeSpentSeconds: 0 })}>Responder</button></div>
-          : <div className="space-y-3">{!revealed ? <button disabled={busy} onClick={revealExpectedAnswer} className="px-4 py-2 border rounded disabled:opacity-50">Mostrar resposta esperada</button> : <><p className="text-slate-600">Resposta esperada: {revealed.expectedAnswer}</p>{revealed.explanation && <p className="text-slate-600">{revealed.explanation}</p>}<button disabled={busy} onClick={() => submitAnswer({ type: question.type, assessment: DiscursiveAssessment.CORRECT, idempotencyKey: answerKeyFor(current.id), timeSpentSeconds: 0 })} className="mr-2 px-4 py-2 bg-emerald-700 text-white rounded">Acertei</button><button disabled={busy} onClick={() => submitAnswer({ type: question.type, assessment: DiscursiveAssessment.INCORRECT, idempotencyKey: answerKeyFor(current.id), timeSpentSeconds: 0 })} className="px-4 py-2 bg-red-700 text-white rounded">Errei</button></>}</div>}
+        {question.type === QuestionType.MULTIPLE_CHOICE ? <div className="space-y-2">{question.options.map(option => <label key={option.id} className="block border rounded-lg p-3"><input type="radio" name="answer" value={option.id} checked={selectedOption === option.id} disabled={busy} onChange={() => setSelectedOption(option.id)} /> {option.text}</label>)}<button disabled={!selectedOption || busy} className="px-4 py-2 bg-slate-900 text-white rounded disabled:opacity-50" onClick={() => submitAnswer({ type: question.type, selectedOptionId: selectedOption, timeSpentSeconds: 0 })}>Responder</button></div>
+          : <div className="space-y-3">{!revealed ? <button disabled={busy} onClick={revealExpectedAnswer} className="px-4 py-2 border rounded disabled:opacity-50">Mostrar resposta esperada</button> : <><p className="text-slate-600">Resposta esperada: {revealed.expectedAnswer}</p>{revealed.explanation && <p className="text-slate-600">{revealed.explanation}</p>}<button disabled={busy} onClick={() => submitAnswer({ type: question.type, assessment: DiscursiveAssessment.CORRECT, timeSpentSeconds: 0 })} className="mr-2 px-4 py-2 bg-emerald-700 text-white rounded">Acertei</button><button disabled={busy} onClick={() => submitAnswer({ type: question.type, assessment: DiscursiveAssessment.INCORRECT, timeSpentSeconds: 0 })} className="px-4 py-2 bg-red-700 text-white rounded">Errei</button></>}</div>}
         {error && <p role="alert" className="text-red-700">{error}</p>}
         <button disabled={busy} onClick={skipQuestion} className="border rounded px-4 py-2 disabled:opacity-50">Pular</button>
       </>}

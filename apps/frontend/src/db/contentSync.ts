@@ -30,15 +30,18 @@ export async function applyContentSyncPageForActiveAccount(
 
   await database.transaction(
     'rw',
-    database.session,
+    [database.session,
     database.foci,
     database.subjects,
     database.questions,
     database.syncCursors,
-    async () => {
+    database.changes,
+    database.corrections,
+    ], async () => {
       const activeSession = await database.session.get('active_session');
       if (!activeSession || activeSession.userId !== expectedUserId) throw new ActiveAccountChangedError();
 
+      if (await database.changes.where('userId').equals(expectedUserId).count()) throw Error('Há alterações locais em andamento.');
       const cursorKey: [string, 'content'] = [expectedUserId, 'content'];
       const storedCursor = await database.syncCursors.get(cursorKey);
       if ((storedCursor?.cursor ?? null) !== expectedCursor) throw new StaleContentSyncPageError();
@@ -83,6 +86,7 @@ async function applyChange(
       await database.subjects.delete([userId, change.id]);
       return;
     case 'QUESTION_TOMBSTONE':
+      await database.corrections.delete([userId, change.id]);
       await database.questions.delete([userId, change.id]);
       return;
   }

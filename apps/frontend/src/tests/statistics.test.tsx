@@ -136,7 +136,7 @@ it('migra a fila SRS v5 e mantém o cache oficial intacto se o contrato de rede 
   const db = new BokkenDatabase(name);
   t.after(() => db.delete());
   await db.open();
-  assert.equal(db.verno, 6);
+  assert.equal(db.verno, 7);
   assert.equal((await db.srsEvents.get([userId, eventId]))?.status, 'PENDING_SYNC');
   const snapshot = { timezone: 'UTC', asOf: at, accepted: [], areas: [], buckets: [] };
   await refreshStatistics(userId, db, async () => snapshot);

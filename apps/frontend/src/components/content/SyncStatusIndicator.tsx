@@ -1,3 +1,5 @@
+import { Link } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext.js';
 import { useSync } from '../../context/SyncContext.js';
 import { RefreshCw, CheckCircle, WifiOff, AlertTriangle } from 'lucide-react';
 
@@ -10,7 +12,9 @@ const compactStates = {
 };
 
 export const SyncStatusIndicator = ({ compactOnMobile = false }: { compactOnMobile?: boolean }) => {
-  const { syncStatus, syncNow, isSyncing } = useSync();
+  const { pending, syncStatus, syncNow, isSyncing } = useSync();
+  const { needsLogin } = useAuth();
+  if (needsLogin) return <Link className="text-xs text-amber-800" to="/login">Entrar para sincronizar</Link>;
   if (!compactOnMobile) return <FullSyncStatus />;
 
   const { label, color, icon: Icon } = compactStates[syncStatus];
@@ -18,12 +22,13 @@ export const SyncStatusIndicator = ({ compactOnMobile = false }: { compactOnMobi
     <>
       <button
         type="button"
-        className={`sm:hidden grid place-items-center w-10 h-10 rounded-xl hover:bg-slate-100 ${color}`}
+        className={`relative sm:hidden grid place-items-center w-10 h-10 rounded-xl hover:bg-slate-100 ${color}`}
         title={label}
-        aria-label={label}
+        aria-label={pending ? label + ' · ' + pending + ' pendentes' : label}
         disabled={isSyncing}
         onClick={() => syncNow()}
       >
+        {!!pending && <span className="absolute right-0 top-0 rounded-full bg-amber-100 px-1 text-[10px] text-amber-900">{pending}</span>}
         <Icon aria-hidden="true" size={20} className={isSyncing ? 'animate-spin' : undefined} />
       </button>
       <div className="hidden sm:flex"><FullSyncStatus /></div>
@@ -32,8 +37,13 @@ export const SyncStatusIndicator = ({ compactOnMobile = false }: { compactOnMobi
 };
 
 const FullSyncStatus = () => {
-  const { syncStatus, syncNow, isSyncing, syncError } = useSync();
+  const { pending, syncStatus, syncNow, isSyncing, syncError } = useSync();
 
+  if (pending && syncStatus !== 'syncing') {
+    return <button onClick={() => syncNow()} title={syncError ?? 'Sincronizar agora'} className="text-xs text-amber-800 px-2 py-1 rounded-lg bg-amber-50">
+      {syncStatus === 'offline' ? 'Offline · ' : ''}{pending} {pending === 1 ? 'pendente' : 'pendentes'}{syncStatus === 'error' && ' · tentar'}
+    </button>;
+  }
   if (syncStatus === 'syncing') {
     return (
       <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200 shadow-sm animate-pulse">

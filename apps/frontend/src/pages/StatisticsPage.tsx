@@ -408,7 +408,7 @@ function History({
       const active = await db.session.get('active_session');
       if (active?.userId !== userId) return { items: [], hasMore: false, partial: true };
       const exact = await db.studyHistory.get([userId, query]);
-      if (exact) return { ...exact.data, partial: false };
+      if (exact && exact.snapshotAt === data.asOf) return { ...exact.data, partial: false };
       const cache = await db.studyHistory.where('userId').equals(userId).toArray();
       const ids = new Set(selectedAreas(data.areas, filter).map((a) => a.id));
       const saved = new Map(
@@ -568,8 +568,7 @@ function Board({ userId, timezone }: { userId: string; timezone: string }) {
           </p>
           {!!state.local.length && (
             <p role="status">
-              {state.local.length} operações locais desde a atualização. Avaliações de quiz aguardam o
-              resultado oficial.
+              {state.local.length} operações locais desde a atualização. Resultados locais sujeitos à confirmação na sincronização.
             </p>
           )}
           {!!(state.uncertain + state.conflicts) && (

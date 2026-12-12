@@ -61,6 +61,7 @@ model User {
   contentSyncState      ContentSyncState?
   contentSyncChanges    ContentSyncChange[]
   quizOperationReceipts QuizOperationReceipt[]
+  offlineReceipts OfflineReceipt[]
 
   @@map("users")
 }
@@ -344,4 +345,14 @@ model ContentSyncChange {
   @@id([userId, sequence])
   @@index([userId, entityType, entityId])
   @@map("content_sync_changes")
+}
+
+model OfflineReceipt {
+  userId String @db.Uuid
+  key String @db.Uuid
+  hash String
+  version String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@id([userId, key])
+  @@map("offline_receipts")
 }

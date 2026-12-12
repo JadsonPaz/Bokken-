@@ -1,3 +1,4 @@
+import { inTransaction, type WriteClient } from '../db/transaction.js';
 import { prisma } from '../db/prisma.js';
 import { Subject as PrismaSubject, PrismaClient } from '../generated/prisma/client.js';
 import { Subject, SubjectWithCount } from '@bokken/shared';
@@ -38,7 +39,7 @@ function serializeSubject(subject: PrismaSubject, questionsCount = 0): SubjectWi
 }
 
 export class PrismaSubjectRepository implements ISubjectRepository {
-  constructor(private readonly db: PrismaClient = prisma) {}
+  constructor(private readonly db: WriteClient = prisma, private readonly ids?: { id: string; options: string[] }) {}
 
   async findAllByFocusId(focusId: string, userId: string): Promise<SubjectWithCount[]> {
     // 1. Valida se o foco pertence ao usuário
@@ -91,7 +92,7 @@ export class PrismaSubjectRepository implements ISubjectRepository {
   }
 
   async create(data: CreateSubjectData, userId: string): Promise<Subject> {
-    return this.db.$transaction(async (tx) => {
+    return inTransaction(this.db, async (tx) => {
       // Bloqueio FOR SHARE no foco pai garante que nenhuma exclusão concorrente
       // deixe uma matéria ativa órfã (o softDelete do foco aguarda ou falha este create com 404).
       const activeFocus = await tx.$queryRaw<Array<{ id: string }>>`
@@ -104,7 +105,7 @@ export class PrismaSubjectRepository implements ISubjectRepository {
       if (activeFocus.length === 0) throw new AppError('Foco não encontrado ou não pertence ao usuário', 404);
 
       const subject = await tx.subject.create({
-        data: { focusId: data.focusId, name: data.name, description: data.description }
+        data: { id: this.ids?.id, focusId: data.focusId, name: data.name, description: data.description }
       });
       await recordSubjectUpsert(tx, userId, subject);
       return serializeSubject(subject);
@@ -112,7 +113,7 @@ export class PrismaSubjectRepository implements ISubjectRepository {
   }
 
   async update(id: string, userId: string, data: UpdateSubjectData): Promise<Subject | null> {
-    return this.db.$transaction(async (tx) => {
+    return inTransaction(this.db, async (tx) => {
       const result = await tx.subject.updateMany({
         where: { id, deletedAt: null, focus: { userId, deletedAt: null } },
         data: {
@@ -129,7 +130,7 @@ export class PrismaSubjectRepository implements ISubjectRepository {
   }
 
   async softDelete(id: string, userId: string): Promise<boolean> {
-    return this.db.$transaction(async (tx) => {
+    return inTransaction(this.db, async (tx) => {
       const subject = await tx.subject.findFirst({
         where: {
           id,

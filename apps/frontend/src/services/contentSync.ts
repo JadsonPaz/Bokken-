@@ -51,18 +51,22 @@ export async function resetAccountContentAndCursor(
 
   await database.transaction(
     'rw',
-    database.foci,
+    [database.foci,
     database.subjects,
     database.questions,
     database.syncCursors,
+    database.changes,
+    database.corrections,
     database.session,
-    async () => {
+    ], async () => {
       if (expectedActiveUserId) {
         const activeSession = await database.session.get('active_session');
         if (activeSession?.userId !== expectedActiveUserId || targetUserId !== expectedActiveUserId) {
           throw new ActiveAccountChangedError();
         }
       }
+      if (await database.changes.where('userId').equals(targetUserId).count()) throw Error('Há alterações locais em andamento.');
+      await database.corrections.where('userId').equals(targetUserId).delete();
       await database.foci.where('userId').equals(targetUserId).delete();
       await database.subjects.where('userId').equals(targetUserId).delete();
       await database.questions.where('userId').equals(targetUserId).delete();

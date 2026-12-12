@@ -13,6 +13,7 @@ interface AuthContextType {
   login: (credentials: { email: string; password: string }) => Promise<void>;
   register: (data: { name: string; email: string; password: string; timezone?: string }) => Promise<void>;
   logout: () => Promise<void>;
+  needsLogin: boolean;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -20,6 +21,7 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<SafeUser | null>(null);
   const [token, setToken] = useState<string | null>(null);
+  const [expired, setExpired] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isOnline, setIsOnline] = useState<boolean>(navigator.onLine);
 
@@ -51,7 +53,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
           void request<{ user: SafeUser }>('/auth/me', { method: 'GET' }, active.token)
             .then(result => reconcileSession(active, result.user))
             .catch(async error => {
-              if (error instanceof ApiError && error.status === 401) await reconcileSession(active, null);
+              if (error instanceof ApiError && error.status === 401) setExpired(active.token);
             }).catch(() => console.error('Falha ao persistir a validação da sessão.'));
         } else if (!active) checkedToken = null;
       },
@@ -59,6 +61,15 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     });
     return () => sub.unsubscribe();
   }, [isOnline]);
+
+  useEffect(() => {
+    if (!token) return;
+    const expiredToken = (event: Event) => {
+      if ((event as CustomEvent).detail === token) setExpired(token);
+    };
+    window.addEventListener('bokken-auth-expired', expiredToken);
+    return () => window.removeEventListener('bokken-auth-expired', expiredToken);
+  }, [token]);
 
   const login = async (credentials: { email: string; password: string }) => {
     const response = await request<AuthResponse>('/auth/login', {
@@ -124,6 +135,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         isOnline,
         login,
         register,
+        needsLogin: !!token && expired === token,
         logout
       }}
     >

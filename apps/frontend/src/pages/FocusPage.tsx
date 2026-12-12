@@ -3,7 +3,7 @@ import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.js';
 import { useSync } from '../context/SyncContext.js';
 import { FocusWithCount, SubjectWithCount } from '@bokken/shared';
-import { getFocus, listSubjects, createSubject, updateSubject, deleteSubject, updateFocus, deleteFocus } from '../services/contentApi.js';
+import { createSubject, updateSubject, deleteSubject, updateFocus, deleteFocus } from '../db/offline.js';
 import { getLocalFocus, getLocalSubjects } from '../db/contentQueries.js';
 import { SubjectForm } from '../components/content/SubjectForm.js';
 import { FocusForm } from '../components/content/FocusForm.js';
@@ -16,7 +16,7 @@ import {
 
 export const FocusPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
-  const { user, token } = useAuth();
+  const { user, token, isOnline } = useAuth();
   const { lastSyncedAt } = useSync();
   const navigate = useNavigate();
 
@@ -24,7 +24,7 @@ export const FocusPage: React.FC = () => {
   const [subjects, setSubjects] = useState<SubjectWithCount[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [isUsingLocalData, setIsUsingLocalData] = useState(false);
+  const isUsingLocalData = !isOnline;
   const loadSequence = useRef(0);
 
   const [showCreateSubject, setShowCreateSubject] = useState(false);
@@ -44,24 +44,6 @@ export const FocusPage: React.FC = () => {
     setError('');
     setFocus(null);
     setSubjects([]);
-    setIsUsingLocalData(false);
-
-    if (navigator.onLine && token) {
-      try {
-        const [remoteFocus, remoteSubjects] = await Promise.all([
-          getFocus(id, token),
-          listSubjects(id, token)
-        ]);
-        if (sequence !== loadSequence.current) return;
-        setFocus(remoteFocus);
-        setSubjects(remoteSubjects);
-        setIsUsingLocalData(false);
-        setLoading(false);
-        return;
-      } catch (err: any) {
-        // Fallback local se erro de rede
-      }
-    }
 
     try {
       const [localF, localS] = await Promise.all([
@@ -74,7 +56,6 @@ export const FocusPage: React.FC = () => {
       } else {
         setFocus(localF);
         setSubjects(localS);
-        setIsUsingLocalData(true);
       }
     } catch (err: any) {
       if (sequence === loadSequence.current) setError(err.message || 'Erro ao carregar dados locais do foco.');
@@ -170,9 +151,7 @@ export const FocusPage: React.FC = () => {
         title={focus.name}
         subtitle={<><span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: focus.color ?? '#1e3a8a' }} />Foco de Estudo</>}
       >
-        {!isUsingLocalData && (
-          <>
-            <button
+          <button
               onClick={() => setShowEditFocus(true)}
               className="grid h-10 w-10 place-items-center rounded-xl text-slate-600 hover:text-bokken-navy hover:bg-blue-50 transition"
               title="Editar foco"
@@ -186,8 +165,6 @@ export const FocusPage: React.FC = () => {
             >
               <Trash2 className="w-4 h-4" />
             </button>
-          </>
-        )}
       </PageHeader>
 
       <main className="max-w-5xl mx-auto px-4 py-8 flex-1 w-full space-y-6">
@@ -225,8 +202,7 @@ export const FocusPage: React.FC = () => {
             </h2>
             <button
               onClick={() => setShowCreateSubject(true)}
-              disabled={isUsingLocalData}
-              title={isUsingLocalData ? 'Operações de escrita requerem conexão online' : 'Nova matéria'}
+              title="Nova matéria"
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-bokken-navy text-white text-sm font-semibold hover:bg-bokken-navy-accent transition shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Plus className="w-4 h-4" /> Nova Matéria
@@ -237,14 +213,13 @@ export const FocusPage: React.FC = () => {
             <div className="bg-white border border-dashed border-slate-300 rounded-2xl py-14 text-center">
               <Layers className="w-8 h-8 text-slate-300 mx-auto mb-3" />
               <p className="text-slate-500 text-sm font-medium">Nenhuma matéria disponível.</p>
-              {!isUsingLocalData && (
                 <button
                   onClick={() => setShowCreateSubject(true)}
                   className="mt-4 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-bokken-navy text-white text-sm font-semibold hover:bg-bokken-navy-accent transition"
                 >
                   <Plus className="w-4 h-4" /> Criar Primeira Matéria
                 </button>
-              )}
+
             </div>
           ) : (
             <div className="space-y-3">
@@ -266,7 +241,6 @@ export const FocusPage: React.FC = () => {
                     </div>
                   </div>
 
-                  {!isUsingLocalData && (
                     <div className="flex gap-1 sm:opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition">
                       <button
                         onClick={() => setEditSubject(subject)}
@@ -283,7 +257,6 @@ export const FocusPage: React.FC = () => {
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     </div>
-                  )}
 
                   <Link
                     to={`/subjects/${subject.id}`}

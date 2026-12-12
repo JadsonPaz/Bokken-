@@ -1,3 +1,4 @@
+import type { PendingChange, Correction } from './offline.js';
 import type { StudySnapshot, HistoryPage } from '@bokken/shared';
 import Dexie, { type Table } from 'dexie';
 import type { Card, ReviewEvent, PreparedPackage, ReviewSession, ReviewProgress } from './srsTypes.js';
@@ -16,6 +17,9 @@ import type {
 export type { LocalSession } from './types.js';
 
 export class BokkenDatabase extends Dexie {
+  practice!: Table<{ userId: string; id: string; questionId: string; clientCreatedAt: string; isCorrect: boolean }, [string, string]>;
+  changes!: Table<PendingChange, number>;
+  corrections!: Table<Correction, [string,string]>;
   statistics!: Table<{ userId:string; snapshot:StudySnapshot; quizOrder:number; srsOrder:number; checked:string[] }, string>;
   studyHistory!: Table<{userId:string; query:string; snapshotAt:string; data:HistoryPage}, [string,string]>;
   session!: Table<LocalSession, string>;
@@ -103,6 +107,7 @@ export class BokkenDatabase extends Dexie {
       srsSessions: 'userId'
     });
     this.version(6).stores({ statistics: 'userId', studyHistory: '&[userId+query], userId' });
+    this.version(7).stores({ practice: '&[userId+id], userId', changes: '++seq, userId, &[userId+key], [userId+id]', corrections: '&[userId+id], userId' });
   }
 }
 

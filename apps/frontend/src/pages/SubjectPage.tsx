@@ -4,9 +4,9 @@ import { useAuth } from '../context/AuthContext.js';
 import { useSync } from '../context/SyncContext.js';
 import { Question, QuestionType, SubjectWithCount } from '@bokken/shared';
 import {
-  getSubject, listQuestions, createQuestion, updateQuestion, deleteQuestion,
+  createQuestion, updateQuestion, deleteQuestion,
   updateSubject, deleteSubject
-} from '../services/contentApi.js';
+} from '../db/offline.js';
 import { getLocalSubject, getLocalQuestions } from '../db/contentQueries.js';
 import { QuestionForm, QuestionFormData } from '../components/content/QuestionForm.js';
 import { SubjectForm } from '../components/content/SubjectForm.js';
@@ -20,7 +20,7 @@ import {
 
 export const SubjectPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
-  const { user, token } = useAuth();
+  const { user, token, isOnline } = useAuth();
   const { lastSyncedAt } = useSync();
   const navigate = useNavigate();
 
@@ -34,7 +34,7 @@ export const SubjectPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [questionsLoading, setQuestionsLoading] = useState(false);
   const [error, setError] = useState('');
-  const [isUsingLocalData, setIsUsingLocalData] = useState(false);
+  const isUsingLocalData = !isOnline;
   const subjectLoadSequence = useRef(0);
   const questionsLoadSequence = useRef(0);
   const LIMIT = 10;
@@ -60,20 +60,6 @@ export const SubjectPage: React.FC = () => {
     setError('');
     setSubject(null);
     setQuestions([]);
-    setIsUsingLocalData(false);
-
-    if (navigator.onLine && token) {
-      try {
-        const remoteSubject = await getSubject(id, token);
-        if (sequence !== subjectLoadSequence.current) return;
-        setSubject(remoteSubject);
-        setIsUsingLocalData(false);
-        setLoading(false);
-        return;
-      } catch (err: any) {
-        // Fallback local se erro de rede
-      }
-    }
 
     try {
       const localS = await getLocalSubject(user.id, id);
@@ -82,7 +68,6 @@ export const SubjectPage: React.FC = () => {
         setError('Matéria não encontrada nos dados locais sincronizados.');
       } else {
         setSubject(localS);
-        setIsUsingLocalData(true);
       }
     } catch (err: any) {
       if (sequence === subjectLoadSequence.current) setError(err.message || 'Erro ao carregar dados locais da matéria.');
@@ -111,20 +96,6 @@ export const SubjectPage: React.FC = () => {
     if (!id || !user) return;
     setQuestionsLoading(true);
 
-    if (navigator.onLine && token && !isUsingLocalData) {
-      try {
-        const result = await listQuestions(id, { search: debouncedSearch || undefined, page, limit: LIMIT }, token);
-        if (sequence !== questionsLoadSequence.current) return;
-        setQuestions(result.items);
-        setTotal(result.total);
-        setTotalPages(result.totalPages);
-        setQuestionsLoading(false);
-        return;
-      } catch (err: any) {
-        // Fallback para Dexie se a requisição remota falhar
-      }
-    }
-
     try {
       const localResult = await getLocalQuestions(user.id, id, {
         search: debouncedSearch || undefined,
@@ -140,7 +111,7 @@ export const SubjectPage: React.FC = () => {
     } finally {
       if (sequence === questionsLoadSequence.current) setQuestionsLoading(false);
     }
-  }, [id, user?.id, token, isUsingLocalData, debouncedSearch, page]);
+  }, [id, user?.id, token, lastSyncedAt, debouncedSearch, page]);
 
   useEffect(() => {
     if (!loading) fetchQuestions();
@@ -232,16 +203,12 @@ export const SubjectPage: React.FC = () => {
         backLabel="Voltar ao foco"
         subtitle={`Matéria · ${total} pergunta${total !== 1 ? 's' : ''}`}
       >
-        {!isUsingLocalData && (
-          <>
-            <button onClick={() => setShowEditSubject(true)} className="grid h-10 w-10 place-items-center rounded-xl text-slate-600 hover:text-bokken-navy hover:bg-blue-50 transition" title="Editar matéria">
+          <button onClick={() => setShowEditSubject(true)} className="grid h-10 w-10 place-items-center rounded-xl text-slate-600 hover:text-bokken-navy hover:bg-blue-50 transition" title="Editar matéria">
               <Pencil className="w-4 h-4" />
             </button>
             <button onClick={() => setConfirmDeleteSubject(true)} className="grid h-10 w-10 place-items-center rounded-xl text-slate-600 hover:text-red-500 hover:bg-red-50 transition" title="Excluir matéria">
               <Trash2 className="w-4 h-4" />
             </button>
-          </>
-        )}
       </PageHeader>
 
       <main className="max-w-5xl mx-auto px-4 py-8 flex-1 w-full space-y-6">
@@ -250,7 +217,7 @@ export const SubjectPage: React.FC = () => {
           <div className="bg-amber-50 border border-amber-200 text-amber-900 text-xs px-4 py-3 rounded-xl flex items-center gap-2">
             <Cloud className="w-4 h-4 text-amber-600 shrink-0" />
             <span>
-              Exibindo perguntas a partir dos <strong>dados locais armazenados no dispositivo</strong>. Criação e edição estão desabilitadas sem conexão.
+              Exibindo perguntas a partir dos <strong>dados locais armazenados no dispositivo</strong>.
             </span>
           </div>
         )}
@@ -273,8 +240,7 @@ export const SubjectPage: React.FC = () => {
           </div>
           <button
             onClick={() => setShowCreate(true)}
-            disabled={isUsingLocalData}
-            title={isUsingLocalData ? 'Operações de escrita requerem conexão online' : 'Nova Pergunta'}
+            title="Nova Pergunta"
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-bokken-navy text-white text-sm font-semibold hover:bg-bokken-navy-accent transition shadow-sm shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <Plus className="w-4 h-4" /> Nova Pergunta
@@ -292,7 +258,7 @@ export const SubjectPage: React.FC = () => {
             <p className="text-slate-500 text-sm font-medium">
               {debouncedSearch ? 'Nenhuma pergunta encontrada.' : 'Nenhuma pergunta criada ainda.'}
             </p>
-            {!debouncedSearch && !isUsingLocalData && (
+            {!debouncedSearch && (
               <button
                 onClick={() => setShowCreate(true)}
                 className="mt-4 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-bokken-navy text-white text-sm font-semibold hover:bg-bokken-navy-accent transition"
@@ -338,7 +304,6 @@ export const SubjectPage: React.FC = () => {
                       </ul>
                     )}
                   </div>
-                  {!isUsingLocalData && (
                     <div className="flex gap-1 sm:opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition shrink-0">
                       <button
                         onClick={() => setEditQuestion(q)}
@@ -355,7 +320,7 @@ export const SubjectPage: React.FC = () => {
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     </div>
-                  )}
+
                 </div>
               </div>
             ))}

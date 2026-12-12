@@ -64,7 +64,7 @@ export async function addOutboxOperationInActiveTransaction(
 export async function claimPendingForActiveAccount(limit = 50, database: BokkenDatabase = db): Promise<ActiveOutboxBatch | null> {
   if (!Number.isInteger(limit) || limit < 1 || limit > 200) throw new RangeError('O limite de operações deve estar entre 1 e 200.');
 
-  return database.transaction('rw', database.session, database.outbox, async () => {
+  return database.transaction('rw', database.session, database.outbox, database.changes, async () => {
     const activeSession = await database.session.get('active_session');
     if (!activeSession?.userId || !activeSession.token) return null;
 
@@ -74,7 +74,8 @@ export async function claimPendingForActiveAccount(limit = 50, database: BokkenD
 
     // Only the oldest unresolved operation per session may be claimed. PROCESSING
     // and CONFLICT rows block later operations in that session.
-    const seenSessions = new Set<string>();
+    const manifests = await database.changes.where('userId').equals(activeSession.userId).filter(c => c.kind === 'quiz').toArray();
+    const seenSessions = new Set(manifests.map(c => c.id));
     for (const operation of accountOperations) {
       if (operation.status === 'SYNCED' || seenSessions.has(operation.sessionId)) continue;
       seenSessions.add(operation.sessionId);

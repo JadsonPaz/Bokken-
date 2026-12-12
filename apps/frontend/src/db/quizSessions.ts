@@ -274,7 +274,7 @@ export async function completeOfflineSession(userId: string, sessionId: string, 
     if (local.state === 'COMPLETED') return;
     const id = crypto.randomUUID(); const now = Date.now();
     await addOutboxOperationInActiveTransaction(userId, { id, idempotencyKey: id, operation: 'COMPLETE_SESSION', sessionId }, database);
-    await database.quizSessions.put({ ...local, state: 'COMPLETED', finishedAt: new Date(now).toISOString(), isProvisional: true, cachedAt: now });
+    await database.quizSessions.put({ ...local, state: 'COMPLETED', finishedAt: new Date(now).toISOString(), durationSeconds: Math.max(0, Math.floor((now - Date.parse(local.startedAt)) / 1000)), isProvisional: true, cachedAt: now });
     await updateLocalSummary(database, userId, sessionId);
   });
 }

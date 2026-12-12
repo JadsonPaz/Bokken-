@@ -1,3 +1,4 @@
+import { authMiddleware } from './middlewares/auth.js';
 import { createStatisticsRouter } from './routes/statistics.js';
 import express from 'express';
 import cors from 'cors';
@@ -27,6 +28,8 @@ export function createApp() {
     origin: env.CORS_ORIGIN
   }));
 
+  // A full quiz manifest can contain hundreds of option identifiers.
+  app.use('/api/sync/changes', authMiddleware, express.json({ limit: '4mb' }));
   app.use(express.json({ limit: API_JSON_BODY_LIMIT }));
 
   // Rotas da API

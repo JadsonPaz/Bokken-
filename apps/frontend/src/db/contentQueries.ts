@@ -199,7 +199,14 @@ export async function getLocalQuestions(
   const pagedItems = questions.slice(skip, skip + limit);
 
   return {
-    items: pagedItems.map(mapLocalQuestionToShared),
+    items: await Promise.all(pagedItems.map(async row => {
+      const question = mapLocalQuestionToShared(row);
+      const correction = await database.corrections.get([userId, row.id]);
+      if (!correction || correction.updatedAt !== row.updatedAt) return question;
+      return { ...question, ...correction.snapshot, options: question.options?.map(option => ({
+        ...option, isCorrect: correction.snapshot.options.find(o => o.id === option.id)?.isCorrect ?? false
+      })) };
+    })),
     total,
     page,
     limit,

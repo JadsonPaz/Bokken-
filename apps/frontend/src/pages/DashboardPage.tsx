@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.js';
 import { useSync } from '../context/SyncContext.js';
 import { FocusWithCount } from '@bokken/shared';
-import { listFoci, createFocus, updateFocus, deleteFocus } from '../services/contentApi.js';
+import { createFocus, updateFocus, deleteFocus } from '../db/offline.js';
 import { getLocalFoci } from '../db/contentQueries.js';
 import { FocusForm } from '../components/content/FocusForm.js';
 import { SyncStatusIndicator } from '../components/content/SyncStatusIndicator.js';
@@ -16,12 +16,12 @@ import { APP_NAME } from '@bokken/shared';
 
 export const DashboardPage: React.FC = () => {
   const { user, logout, isOnline, token } = useAuth();
-  const { lastSyncedAt } = useSync();
+  const { lastSyncedAt, pending } = useSync();
 
   const [foci, setFoci] = useState<FocusWithCount[]>([]);
   const [loadingFoci, setLoadingFoci] = useState(true);
   const [fetchError, setFetchError] = useState('');
-  const [isUsingLocalData, setIsUsingLocalData] = useState(false);
+  const isUsingLocalData = !isOnline;
   const loadSequence = useRef(0);
 
   // Modal states
@@ -37,27 +37,12 @@ export const DashboardPage: React.FC = () => {
     setLoadingFoci(true);
     setFetchError('');
     setFoci([]);
-    setIsUsingLocalData(false);
-
-    if (navigator.onLine && token) {
-      try {
-        const remoteFoci = await listFoci(token);
-        if (sequence !== loadSequence.current) return;
-        setFoci(remoteFoci);
-        setIsUsingLocalData(false);
-        setLoadingFoci(false);
-        return;
-      } catch (err: any) {
-        // Se a requisição falhar por rede, cai no fallback local
-      }
-    }
 
     // Fallback: carregar dados locais do IndexedDB
     try {
       const localFoci = await getLocalFoci(user.id);
       if (sequence !== loadSequence.current) return;
       setFoci(localFoci);
-      setIsUsingLocalData(true);
     } catch (err: any) {
       if (sequence === loadSequence.current) setFetchError(err.message || 'Erro ao carregar focos locais.');
     } finally {
@@ -128,7 +113,9 @@ export const DashboardPage: React.FC = () => {
           <div className="flex shrink-0 items-center gap-1 sm:gap-3">
             <SyncStatusIndicator compactOnMobile />
             <button
-              onClick={logout}
+              onClick={() => {
+                if (!pending || window.confirm('Há alterações salvas só neste dispositivo. Entre novamente com a mesma conta para sincronizar. Sair agora?')) void logout();
+              }}
               title="Sair da conta"
               aria-label="Sair da conta"
               className="grid place-items-center w-10 h-10 rounded-xl text-slate-600 hover:text-slate-800 hover:bg-slate-100 transition"
@@ -176,8 +163,7 @@ export const DashboardPage: React.FC = () => {
             </h2>
             <button
               onClick={() => setShowCreate(true)}
-              disabled={isUsingLocalData}
-              title={isUsingLocalData ? 'Operações de escrita requerem conexão online' : 'Criar novo foco'}
+              title="Criar novo foco"
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-bokken-navy text-white text-sm font-semibold hover:bg-bokken-navy-accent transition shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Plus className="w-4 h-4" />
@@ -202,14 +188,13 @@ export const DashboardPage: React.FC = () => {
                   ? 'Nenhum conteúdo sincronizado localmente. Conecte-se para sincronizar seus focos.'
                   : 'Crie seu primeiro foco para começar a organizar seus estudos.'}
               </p>
-              {!isUsingLocalData && (
                 <button
                   onClick={() => setShowCreate(true)}
                   className="mt-5 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-bokken-navy text-white text-sm font-semibold hover:bg-bokken-navy-accent transition"
                 >
                   <Plus className="w-4 h-4" /> Criar Primeiro Foco
                 </button>
-              )}
+
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -227,7 +212,6 @@ export const DashboardPage: React.FC = () => {
                       />
                       <h3 className="font-semibold text-slate-900 text-sm leading-tight">{focus.name}</h3>
                     </div>
-                    {!isUsingLocalData && (
                       <div className="flex gap-1 sm:opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition shrink-0">
                         <button
                           onClick={() => setEditFocus(focus)}
@@ -244,7 +228,7 @@ export const DashboardPage: React.FC = () => {
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
                       </div>
-                    )}
+
                   </div>
 
                   {focus.description && (

@@ -13,7 +13,7 @@ function shuffle<T>(items: T[]): T[] {
   return items;
 }
 
-function snapshotOf(q: any): QuestionSnapshot {
+export function snapshotOf(q: any): QuestionSnapshot {
   return questionSnapshotSchema.parse({ type: q.type, statement: q.statement, explanation: q.explanation, expectedAnswer: q.expectedAnswer, options: q.options.map((o: any) => ({ id: o.id, text: o.text, isCorrect: o.isCorrect, orderIndex: o.orderIndex })) });
 }
 

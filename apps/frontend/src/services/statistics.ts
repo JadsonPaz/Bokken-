@@ -92,8 +92,40 @@ export async function refreshStatistics(
 }
 export async function syncStatistics(userId: string) {
   const snapshot = await refreshStatistics(userId);
-  const today = civilDay(new Date(), snapshot.timezone);
-  await fetchHistory(userId, { from: shiftDay(today, -29), to: today }, 1);
+  // Cache complete months independently so older history is available across offline filters.
+  const totals = new Map<string, number>();
+  for (const bucket of snapshot.buckets) {
+    if (['started', 'skipped', 'masteredDay', 'learningDay'].includes(bucket.metric)) continue;
+    const month = bucket.day.slice(0, 7);
+    totals.set(month, (totals.get(month) ?? 0) + bucket.count);
+  }
+  const { token } = await account(userId, db);
+  for (const [month, count] of [...totals].sort(([a], [b]) => b.localeCompare(a))) {
+    const query = 'month:' + month;
+    const old = await db.studyHistory.get([userId, query]);
+    if (old?.data.items.length === count) continue;
+    const from = month + '-01';
+    const next = new Date(from);
+    next.setUTCMonth(next.getUTCMonth() + 1);
+    const end = shiftDay(next.toISOString().slice(0,10), -1);
+    const today = civilDay(new Date(), snapshot.timezone);
+    const to = end < today ? end : today;
+    if (to < from) continue;
+    const items: HistoryItem[] = [];
+    for (let page = 1; ; page++) {
+      const response = historyPageSchema.parse(await request(
+        '/statistics/history?' + new URLSearchParams({ from, to, page: String(page), limit: '100' }), {}, token));
+      if (response.page !== page) throw Error('Página de histórico incompatível.');
+      items.push(...response.items);
+      if (!response.hasMore) break;
+    }
+    await db.transaction('rw', db.session, db.statistics, db.studyHistory, async () => {
+      await account(userId, db);
+      if ((await db.statistics.get(userId))?.snapshot.asOf === snapshot.asOf) {
+        await db.studyHistory.put({ userId, query, snapshotAt: snapshot.asOf, data: { items, page: 1, hasMore: false } });
+      }
+    });
+  }
 }
 export async function readStatistics(userId: string, d = db) {
   return d.transaction(
@@ -107,6 +139,7 @@ export async function readStatistics(userId: string, d = db) {
       d.subjects,
       d.foci,
       d.quizSessionQuestions,
+      d.changes,
       d.srsCards
     ],
     async () => {
@@ -166,6 +199,12 @@ export async function readStatistics(userId: string, d = db) {
         if (item) history.push({ ...item, day, subjects: scope, at: when });
       };
       const [quiz, srs] = await queues(userId, d);
+      const manifests = await d.changes.where('userId').equals(userId).filter(c => c.kind === 'quiz').toArray();
+      for (const change of manifests) {
+        const entries = items.filter(i => i.sessionId === change.id);
+        const scope = [...new Set(entries.flatMap(i => subjects.get(i.questionId) ?? []))];
+        add(change.localVersion, scope, 'started', null);
+      }
       for (const e of srs) {
         if (!include('s:' + e.eventId, e.status, e.queueOrder, cached?.srsOrder ?? 0)) continue;
         const card = cards.get(e.revisionId);
@@ -196,18 +235,19 @@ export async function readStatistics(userId: string, d = db) {
         } else {
           const entry = itemById.get(e.sessionQuestionId);
           const subject = entry && subjects.get(entry.questionId);
+          const grade = entry?.attempt ? (entry.attempt.isCorrect ? 'correct' : 'incorrect') : 'ungraded';
           const skip = e.operation === 'SKIP_QUESTION';
           add(
             at,
             subject ? [subject] : [],
-            skip ? 'skipped' : 'ungraded',
+            skip ? 'skipped' : grade,
             skip
               ? null
               : {
                   id: e.idempotencyKey,
                   kind: 'answer',
                   title: entry?.snapshot.statement ?? 'Resposta de quiz',
-                  result: 'ungraded',
+                  result: grade,
                   quantity: 1,
                   revisionId: null
                 }

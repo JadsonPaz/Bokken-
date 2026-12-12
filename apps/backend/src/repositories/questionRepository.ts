@@ -1,3 +1,4 @@
+import { inTransaction, type WriteClient } from '../db/transaction.js';
 import { prisma } from '../db/prisma.js';
 import { Question as PrismaQuestion, QuestionOption as PrismaQuestionOption, QuestionType as PrismaQuestionType, PrismaClient } from '../generated/prisma/client.js';
 import { Question, QuestionOption, QuestionType, PaginatedResponse } from '@bokken/shared';
@@ -67,7 +68,7 @@ function mapPrismaQuestionToShared(q: PrismaQuestion & { options?: PrismaQuestio
 }
 
 export class PrismaQuestionRepository implements IQuestionRepository {
-  constructor(private readonly db: PrismaClient = prisma) {}
+  constructor(private readonly db: WriteClient = prisma, private readonly ids?: { id: string; options: string[] }) {}
 
   async findAllBySubjectId(
     subjectId: string,
@@ -154,7 +155,7 @@ export class PrismaQuestionRepository implements IQuestionRepository {
   }
 
   async create(data: CreateQuestionData, userId: string): Promise<Question> {
-    return this.db.$transaction(async (tx) => {
+    return inTransaction(this.db, async (tx) => {
       // Bloqueio FOR SHARE na matéria e foco garante que nenhuma exclusão concorrente
       // de matéria ou foco deixe perguntas ativas órfãs.
       const activeSubject = await tx.$queryRaw<Array<{ id: string }>>`
@@ -170,6 +171,7 @@ export class PrismaQuestionRepository implements IQuestionRepository {
 
       const question = await tx.question.create({
         data: {
+          id: this.ids?.id,
           subjectId: data.subjectId,
           type: data.type as unknown as PrismaQuestionType,
           statement: data.statement,
@@ -182,6 +184,7 @@ export class PrismaQuestionRepository implements IQuestionRepository {
       if (data.type === QuestionType.MULTIPLE_CHOICE && data.options && data.options.length > 0) {
         await tx.questionOption.createMany({
           data: data.options.map((opt, idx) => ({
+            id: this.ids?.options[idx],
             questionId: question.id,
             text: opt.text,
             isCorrect: opt.isCorrect,
@@ -202,7 +205,7 @@ export class PrismaQuestionRepository implements IQuestionRepository {
   }
 
   async update(id: string, userId: string, data: UpdateQuestionData): Promise<Question | null> {
-    return this.db.$transaction(async (tx) => {
+    return inTransaction(this.db, async (tx) => {
       const existing = await tx.question.findFirst({
         where: {
           id,
@@ -248,6 +251,7 @@ export class PrismaQuestionRepository implements IQuestionRepository {
 
         await tx.questionOption.createMany({
           data: data.options.map((opt, idx) => ({
+            id: this.ids?.options[idx],
             questionId: id,
             text: opt.text,
             isCorrect: opt.isCorrect,
@@ -269,7 +273,7 @@ export class PrismaQuestionRepository implements IQuestionRepository {
   }
 
   async softDelete(id: string, userId: string): Promise<boolean> {
-    return this.db.$transaction(async (tx) => {
+    return inTransaction(this.db, async (tx) => {
       const question = await tx.question.findFirst({
         where: {
           id,

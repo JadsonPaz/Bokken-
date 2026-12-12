@@ -1,3 +1,4 @@
+import { inTransaction, type WriteClient } from '../db/transaction.js';
 import { prisma } from '../db/prisma.js';
 import { Focus as PrismaFocus, PrismaClient } from '../generated/prisma/client.js';
 import { Focus, FocusWithCount } from '@bokken/shared';
@@ -30,7 +31,7 @@ function serializeFocus(focus: PrismaFocus): Focus {
 }
 
 export class PrismaFocusRepository implements IFocusRepository {
-  constructor(private readonly db: PrismaClient = prisma) {}
+  constructor(private readonly db: WriteClient = prisma, private readonly ids?: { id: string; options: string[] }) {}
 
   async findAllByUserId(userId: string): Promise<FocusWithCount[]> {
     const foci = await this.db.focus.findMany({
@@ -95,9 +96,10 @@ export class PrismaFocusRepository implements IFocusRepository {
   }
 
   async create(data: CreateFocusData): Promise<Focus> {
-    return this.db.$transaction(async (tx) => {
+    return inTransaction(this.db, async (tx) => {
       const focus = await tx.focus.create({
         data: {
+          id: this.ids?.id,
           userId: data.userId,
           name: data.name,
           description: data.description,
@@ -110,7 +112,7 @@ export class PrismaFocusRepository implements IFocusRepository {
   }
 
   async update(id: string, userId: string, data: UpdateFocusData): Promise<Focus | null> {
-    return this.db.$transaction(async (tx) => {
+    return inTransaction(this.db, async (tx) => {
       const result = await tx.focus.updateMany({
         where: { id, userId, deletedAt: null },
         data: {
@@ -128,7 +130,7 @@ export class PrismaFocusRepository implements IFocusRepository {
   }
 
   async softDelete(id: string, userId: string): Promise<boolean> {
-    return this.db.$transaction(async (tx) => {
+    return inTransaction(this.db, async (tx) => {
       const focus = await tx.focus.findFirst({
         where: { id, userId, deletedAt: null }
       });

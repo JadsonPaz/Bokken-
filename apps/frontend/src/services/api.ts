@@ -40,6 +40,9 @@ export async function request<T>(
   const data = await response.json().catch(() => null);
 
   if (!response.ok) {
+    if (response.status === 401 && token && typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('bokken-auth-expired', { detail: token }));
+    }
     const errorMessage = data?.error || 'Ocorreu um erro ao processar a requisição.';
     throw new ApiError(errorMessage, response.status, data?.details);
   }

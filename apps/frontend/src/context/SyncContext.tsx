@@ -1,3 +1,6 @@
+import { pushChanges, prepareCorrections, syncPractice } from '../services/offlineSync.js';
+import { ConflictNotice } from '../components/content/ConflictNotice.js';
+import { liveQuery } from 'dexie';
 import { syncStatistics } from '../services/statistics.js';
 import React, { createContext, useContext, useState, useEffect, useRef, useCallback, ReactNode } from 'react';
 import { useAuth } from './AuthContext.js';
@@ -12,6 +15,7 @@ export type SyncStatus = 'idle' | 'syncing' | 'synced' | 'error' | 'offline';
 
 export interface SyncContextType {
   syncStatus: SyncStatus;
+  pending: number;
   lastSyncedAt: number | null;
   syncError: string | null;
   syncNow: () => Promise<void>;
@@ -24,10 +28,24 @@ export const SyncProvider: React.FC<{ children: ReactNode; customFetcher?: Conte
   children,
   customFetcher
 }) => {
-  const { user, token, isLoading: isAuthLoading, isOnline } = useAuth();
+  const { user, token, needsLogin, isLoading: isAuthLoading, isOnline } = useAuth();
   const [syncStatus, setSyncStatus] = useState<SyncStatus>('idle');
   const [lastSyncedAt, setLastSyncedAt] = useState<number | null>(null);
   const [syncError, setSyncError] = useState<string | null>(null);
+
+  const [pending, setPending] = useState(0);
+  useEffect(() => {
+    setPending(0);
+    if (!user) return;
+    const sub = liveQuery(async () => {
+      const changes = await db.changes.where('userId').equals(user.id).count();
+      const attempts = await db.outbox.where('userId').equals(user.id).filter(o => o.status !== 'SYNCED').count();
+      const reviews = await db.srsEvents.where('userId').equals(user.id).filter(e => e.status !== 'SYNCED').count();
+      return changes + attempts + reviews;
+    }).subscribe(setPending);
+    void navigator.storage?.persist?.().catch(() => false);
+    return () => sub.unsubscribe();
+  }, [user?.id]);
 
   const isSyncingRef = useRef(false);
   const pendingAccountSyncRef = useRef(false);
@@ -36,6 +54,11 @@ export const SyncProvider: React.FC<{ children: ReactNode; customFetcher?: Conte
   activeUserIdRef.current = user?.id ?? null;
 
   const syncNow = useCallback(async () => {
+    if (needsLogin) {
+      setSyncStatus('error');
+      setSyncError('Entre novamente para sincronizar.');
+      return;
+    }
     if (isSyncingRef.current) {
       if (activeUserIdRef.current) {
         pendingAccountSyncRef.current = true;
@@ -60,6 +83,11 @@ export const SyncProvider: React.FC<{ children: ReactNode; customFetcher?: Conte
     try {
       let pushError: unknown;
       try {
+        await pushChanges(currentUserId, token);
+      } catch (error) {
+        pushError = error;
+      }
+      try {
         const pushed = await pushPendingForActiveAccount(undefined, db);
         if (pushed.conflicts > 0) throw new Error(`${pushed.conflicts} operação(ões) precisam de revisão por conflito.`);
         if (pushed.retryPending) throw new Error('Há operações aguardando dependências anteriores para sincronizar.');
@@ -74,23 +102,25 @@ export const SyncProvider: React.FC<{ children: ReactNode; customFetcher?: Conte
       let pullError: unknown;
       try {
         await syncAllContentForActiveAccount(customFetcher, db, 100);
+        await prepareCorrections(currentUserId, token);
+        if (activeUserIdRef.current === currentUserId) setLastSyncedAt(Date.now());
       } catch (error) {
         pullError = error;
       }
       let statisticsError: unknown;
       try {
         await syncStatistics(currentUserId);
+        await syncPractice(currentUserId, token);
       } catch (error) {
         statisticsError = error;
       }
-      if (pullError) throw pullError;
       if (pushError) throw pushError;
+      if (pullError) throw pullError;
       if (statisticsError) throw statisticsError;
 
       // Só atualiza o estado se a conta ainda for a mesma
       if (activeUserIdRef.current === currentUserId) {
         setSyncStatus('synced');
-        setLastSyncedAt(Date.now());
         setSyncError(null);
       }
     } catch (err: any) {
@@ -118,7 +148,7 @@ export const SyncProvider: React.FC<{ children: ReactNode; customFetcher?: Conte
         }
       }
     }
-  }, [token, customFetcher]);
+  }, [token, customFetcher, needsLogin]);
 
   // Gatilho 1: Bootstrap / Sync inicial após login ou restauração de sessão
   useEffect(() => {
@@ -168,12 +198,14 @@ export const SyncProvider: React.FC<{ children: ReactNode; customFetcher?: Conte
     };
 
     window.addEventListener('bokken-srs-review', handleOnline);
+    window.addEventListener('bokken-local-write', handleOnline);
     window.addEventListener('online', handleOnline);
     window.addEventListener('offline', handleOffline);
 
     return () => {
       if (timer) clearTimeout(timer);
       window.removeEventListener('bokken-srs-review', handleOnline);
+      window.removeEventListener('bokken-local-write', handleOnline);
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
     };
@@ -191,9 +223,16 @@ export const SyncProvider: React.FC<{ children: ReactNode; customFetcher?: Conte
     return () => document.removeEventListener('visibilitychange', handleVisibility);
   }, [syncNow]);
 
+  useEffect(() => {
+    if (!user || !isOnline || needsLogin || !pending) return;
+    const timer = window.setInterval(() => void syncNow(), 30000);
+    return () => window.clearInterval(timer);
+  }, [user?.id, isOnline, needsLogin, pending, syncNow]);
+
   return (
     <SyncContext.Provider
       value={{
+        pending,
         syncStatus,
         lastSyncedAt,
         syncError,
@@ -201,6 +240,7 @@ export const SyncProvider: React.FC<{ children: ReactNode; customFetcher?: Conte
         isSyncing: syncStatus === 'syncing'
       }}
     >
+      {user && <ConflictNotice key={user.id} userId={user.id} />}
       {children}
     </SyncContext.Provider>
   );
